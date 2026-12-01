@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head(${group.name})}"></head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: mobilebar}"></div>
+
+<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+
+    <!-- ============ GROUP OVERVIEW ============ -->
+    <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
+        <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-1">
+            <a th:href="@{/} + '?eventId=' + ${event.id}" class="hover:text-coffee" th:text="${event.name}">Event</a>
+            · Group Division
+        </p>
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div>
+                <h1 class="font-serif text-3xl md:text-4xl text-coffee" th:text="${group.name}">Group</h1>
+                <p class="text-sm text-charcoal/70 mt-2 max-w-2xl" th:if="${group.description != null}" th:text="${group.description}">desc</p>
+
+                <!-- Members -->
+                <div class="mt-5 flex flex-wrap items-center gap-2">
+                    <span class="text-xs uppercase tracking-wider text-taupe mr-1">Leader</span>
+                    <span class="inline-flex items-center gap-1.5 bg-gold/15 border border-gold/50 text-coffee text-xs font-medium rounded-full px-3 py-1"
+                          th:text="${group.leader != null} ? '★ ' + ${group.leader.name} : 'Unassigned'">leader</span>
+                    <span class="text-xs uppercase tracking-wider text-taupe mx-1">Members</span>
+                    <span th:each="m : ${members}" th:if="${group.leader == null or m.id != group.leader.id}"
+                          class="inline-flex items-center gap-1.5 bg-cream border border-beige text-charcoal text-xs rounded-full px-3 py-1"
+                          th:text="${m.name}">member</span>
+                </div>
+
+                <!-- Group management -->
+                <details class="mt-5">
+                    <summary class="inline-flex items-center gap-1 text-xs font-medium text-coffee hover:text-gold cursor-pointer">⚙ Manage group</summary>
+                    <div class="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4 max-w-4xl">
+                        <form th:action="@{/groups/{id}/edit(id=${group.id})}" method="post"
+                              class="bg-cream border border-beige rounded-xl2 p-4 space-y-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-coffee">Details</p>
+                            <input name="name" required th:value="${group.name}" class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                            <textarea name="description" rows="2" th:text="${group.description}" placeholder="Description"
+                                      class="w-full rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
+                            <select name="leaderId" class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                                <option value="">— Group leader —</option>
+                                <option th:each="m : ${members}" th:value="${m.id}" th:selected="${group.leader != null and group.leader.id == m.id}"
+                                        th:text="${m.name}">member</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <button class="flex-1 rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Save</button>
+                                <button type="submit" formaction="@{/groups/{id}/delete(id=${group.id})}" formmethod="post"
+                                        onclick="return confirm('Delete this group with all its tasks, responsibilities and files?');"
+                                        class="rounded-lg bg-maroon hover:bg-maroon/80 text-ivory px-3 py-2 text-sm font-medium transition">Delete</button>
+                            </div>
+                        </form>
+                        <form th:action="@{/groups/{id}/members(id=${group.id})}" method="post"
+                              class="bg-cream border border-beige rounded-xl2 p-4 space-y-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-coffee">Add member</p>
+                            <input name="name" required placeholder="Full name" class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                            <input name="role" placeholder="Role (e.g. Coordinator)" class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                            <input name="contact" placeholder="Contact email" class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                            <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Add Member</button>
+                        </form>
+                        <div class="bg-cream border border-beige rounded-xl2 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-coffee mb-2">Roster</p>
+                            <div class="space-y-1.5 max-h-44 overflow-y-auto">
+                                <div th:each="m : ${members}" class="flex items-center justify-between text-sm">
+                                    <span th:text="${m.name} + (${m.role != null} ? ' · ' + ${m.role} : '')">name</span>
+                                    <form th:action="@{/members/{id}/delete(id=${m.id})}" method="post"
+                                          onsubmit="return confirm('Remove this member?');">
+                                        <button class="text-xs text-maroon hover:text-maroon/70">✕</button>
+                                    </form>
+                                </div>
+                                <p th:if="${members.isEmpty()}" class="text-xs text-taupe">No members yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Completion -->
+            <div class="bg-cream border border-beige rounded-xl3 px-8 py-6 text-center min-w-[200px]">
+                <p class="text-[10px] uppercase tracking-[0.3em] text-taupe">Completion</p>
+                <p class="font-serif text-4xl text-coffee mt-1" th:text="${completionPct} + '%'">0%</p>
+                <div class="h-2 bg-beige rounded-full overflow-hidden mt-3">
+                    <div class="h-full bg-gold rounded-full transition-all duration-500" th:style="'width:' + ${completionPct} + '%'"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Stats -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div th:replace="~{layout :: statCard('Total Tasks', ${totalCount}, 'text-charcoal')}"></div>
+        <div th:replace="~{layout :: statCard('Completed', ${doneCount}, 'text-coffee')}"></div>
+        <div th:replace="~{layout :: statCard('In Progress', ${inProgressCount}, 'text-coffee')}"></div>
+        <div th:replace="~{layout :: statCard('Pending', ${todoCount}, 'text-charcoal')}"></div>
+        <div th:replace="~{layout :: statCard('Overdue', ${overdueCount}, 'text-maroon')}"></div>
+    </section>
+
+    <!-- ============ GROUP TASKS ============ -->
+    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm p-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <h2 class="font-serif text-2xl text-coffee">Tasks</h2>
+            <!-- Filter & sort -->
+            <form method="get" th:action="@{/groups/{id}(id=${group.id})}" class="flex gap-2 items-center">
+                <select name="filter" onchange="this.form.submit()"
+                        class="rounded-lg border border-beige px-3 py-2 text-sm bg-cream">
+                    <option value="all" th:selected="${filter == 'all'}">All tasks</option>
+                    <option value="todo" th:selected="${filter == 'todo'}">To Do</option>
+                    <option value="inprogress" th:selected="${filter == 'inprogress'}">In Progress</option>
+                    <option value="done" th:selected="${filter == 'done'}">Done</option>
+                    <option value="high" th:selected="${filter == 'high'}">High Priority</option>
+                    <option value="overdue" th:selected="${filter == 'overdue'}">Overdue</option>
+                </select>
+                <select name="sort" onchange="this.form.submit()"
+                        class="rounded-lg border border-beige px-3 py-2 text-sm bg-cream">
+                    <option value="due" th:selected="${sort == 'due'}">Sort: Deadline</option>
+                    <option value="priority" th:selected="${sort == 'priority'}">Sort: Priority</option>
+                    <option value="title" th:selected="${sort == 'title'}">Sort: Title</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Add task -->
+        <form th:action="@{/groups/{groupId}/tasks(groupId=${group.id})}" method="post"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 mb-6 bg-cream border border-beige rounded-xl2 p-4">
+            <input name="title" required placeholder="Task title" class="lg:col-span-2 rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
+            <select name="assigneeId" class="rounded-lg border border-beige px-3 py-2 text-sm bg-ivory">
+                <option value="">— Assign to —</option>
+                <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.name}">member</option>
+            </select>
+            <select name="priority" class="rounded-lg border border-beige px-3 py-2 text-sm bg-ivory">
+                <option value="HIGH">High</option>
+                <option value="MEDIUM" selected>Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+            <input name="dueDate" type="date" class="rounded-lg border border-beige px-3 py-2 text-sm">
+            <input name="dueTime" type="time" class="rounded-lg border border-beige px-3 py-2 text-sm">
+            <input name="description" placeholder="Description (optional)" class="sm:col-span-2 lg:col-span-4 rounded-lg border border-beige px-3 py-2 text-sm">
+            <input name="attachmentName" placeholder="Attachment name / link (optional)" class="sm:col-span-2 lg:col-span-2 rounded-lg border border-beige px-3 py-2 text-sm">
+            <button class="lg:col-span-6 rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2.5 text-sm font-medium transition">Add Task</button>
+        </form>
+
+        <!-- Task list -->
+        <div class="space-y-3">
+            <div th:each="t : ${tasks}"
+                 th:classappend="${t.priority.name() == 'HIGH' and t.status.name() != 'DONE'} ? 'border-l-4 border-l-maroon bg-maroon/5' : (${t.priority.name() == 'MEDIUM'} ? 'border-l-4 border-l-gold/60' : 'border-l-4 border-l-taupe/40')"
+                 class="border border-beige rounded-xl2 p-5 flex flex-col lg:flex-row lg:items-center gap-3 bg-ivory">
+                <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-medium text-sm"
+                              th:classappend="${t.status.name() == 'DONE'} ? 'line-through text-taupe'"
+                              th:text="${t.title}">Title</span>
+                        <div th:replace="~{layout :: priorityBadge(${t.priority})}"></div>
+                        <div th:replace="~{layout :: deadlineBadge(${t})}"></div>
+                        <span th:if="${t.status.name() == 'DONE'}" class="text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 bg-coffee/10 text-coffee">✓ Completed</span>
+                    </div>
+                    <p class="text-xs text-charcoal/60 mt-1.5" th:if="${t.description != null}" th:text="${t.description}">desc</p>
+                    <div class="flex flex-wrap gap-3 mt-2 text-xs text-taupe">
+                        <span th:if="${t.assignee != null}" th:text="'👤 ' + ${t.assignee.name}">assignee</span>
+                        <span th:if="${t.dueDateTime != null}" th:text="'🕐 ' + ${#temporals.format(t.dueDateTime, 'dd MMM yyyy · HH:mm')}">due</span>
+                        <span th:if="${t.attachmentName != null}" th:text="'📎 ' + ${t.attachmentName}">att</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap shrink-0">
+                    <!-- status switch -->
+                    <form th:each="s : ${statuses}" th:action="@{/tasks/{id}/status(id=${t.id})}" method="post" class="inline">
+                        <input type="hidden" name="status" th:value="${s.name()}">
+                        <button th:if="${t.status != s}"
+                                class="text-[11px] rounded-full px-2.5 py-1 border border-beige text-charcoal/60 hover:border-gold hover:text-coffee transition"
+                                th:text="${s == T(com.example.eventmanager.model.Task.Status).TODO ? 'To Do' : (s == T(com.example.eventmanager.model.Task.Status).IN_PROGRESS ? 'In Progress' : 'Done')}">S</button>
+                        <span th:unless="${t.status != s}"
+                              class="text-[11px] font-bold rounded-full px-2.5 py-1 bg-gold/90 text-chocolate"
+                              th:text="${s == T(com.example.eventmanager.model.Task.Status).TODO ? 'To Do' : (s == T(com.example.eventmanager.model.Task.Status).IN_PROGRESS ? 'In Progress' : 'Done')}">S</span>
+                    </form>
+
+                    <details class="relative">
+                        <summary class="text-xs cursor-pointer text-taupe hover:text-coffee">✎ Edit</summary>
+                        <form th:action="@{/tasks/{id}/update(id=${t.id})}" method="post"
+                              class="absolute right-0 mt-2 z-30 w-80 bg-ivory border border-beige rounded-xl2 shadow-xl p-4 space-y-2">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-coffee">Edit task</p>
+                            <input name="title" th:value="${t.title}" required class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                            <input name="description" th:value="${t.description}" placeholder="Description" class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                            <select name="assigneeId" class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <option value="">— Assignee —</option>
+                                <option th:each="m : ${members}" th:value="${m.id}" th:selected="${t.assignee != null and t.assignee.id == m.id}" th:text="${m.name}">m</option>
+                            </select>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select name="priority" class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                    <option th:each="p : ${priorities}" th:value="${p.name()}" th:selected="${p == t.priority}" th:text="${p}">P</option>
+                                </select>
+                                <select name="status" class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == t.status}"
+                                            th:text="${s == T(com.example.eventmanager.model.Task.Status).TODO ? 'To Do' : (s == T(com.example.eventmanager.model.Task.Status).IN_PROGRESS ? 'In Progress' : 'Done')}">S</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input name="dueDate" type="date" th:if="${t.dueDateTime != null}"
+                                       th:value="${#temporals.format(t.dueDateTime, 'yyyy-MM-dd')}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="dueDate" type="date" th:if="${t.dueDateTime == null}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="dueTime" type="time" th:if="${t.dueDateTime != null}"
+                                       th:value="${#temporals.format(t.dueDateTime, 'HH:mm')}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="dueTime" type="time" th:if="${t.dueDateTime == null}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                            </div>
+                            <input name="attachmentName" th:value="${t.attachmentName}" placeholder="Attachment (optional)" class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                            <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-2 py-2 text-sm font-medium transition">Save Task</button>
+                        </form>
+                    </details>
+
+                    <form th:action="@{/tasks/{id}/delete(id=${t.id})}" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="text-xs text-maroon hover:text-maroon/70" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+            <p th:if="${tasks.isEmpty()}" class="text-sm text-taupe text-center py-8">No tasks match this view.</p>
+        </div>
+    </section>
+
+    <!-- ============ JOB SCOPE ============ -->
+    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm overflow-hidden">
+        <div class="px-7 pt-7 pb-2">
+            <p class="text-[11px] uppercase tracking-[0.3em] text-taupe">Charter</p>
+            <h2 class="font-serif text-2xl text-coffee mt-1">Job Scope &amp; Responsibilities</h2>
+        </div>
+
+        <div class="px-7 py-5 space-y-2">
+            <div th:each="s : ${jobScopes}"
+                 class="flex items-center justify-between bg-cream/70 border border-beige rounded-xl2 px-5 py-3.5"
+                 th:classappend="${s.completed} ? 'opacity-70' : ''">
+                <div class="flex items-center gap-4 min-w-0">
+                    <form th:action="@{/scopes/{id}/toggle(id=${s.id})}" method="post">
+                        <button th:classappend="${s.completed} ? 'bg-coffee text-ivory' : 'border border-taupe text-taupe hover:border-coffee hover:text-coffee'"
+                                class="w-6 h-6 rounded-full flex items-center justify-center text-xs transition"
+                                th:text="${s.completed} ? '✓' : ''" title="Toggle completion"></button>
+                    </form>
+                    <div class="min-w-0">
+                        <p class="text-sm" th:classappend="${s.completed} ? 'line-through text-taupe'" th:text="${s.description}">resp</p>
+                        <p class="text-[11px] text-taupe" th:if="${s.assignee != null}" th:text="'Assigned to ' + ${s.assignee.name}">asg</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <details class="relative">
+                        <summary class="text-xs cursor-pointer text-taupe hover:text-coffee">✎</summary>
+                        <form th:action="@{/scopes/{id}/assign(id=${s.id})}" method="post"
+                              class="absolute right-0 mt-2 z-30 w-56 bg-ivory border border-beige rounded-xl2 shadow-xl p-3 space-y-2">
+                            <select name="assigneeId" class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <option value="">— Unassigned —</option>
+                                <option th:each="m : ${members}" th:value="${m.id}" th:selected="${s.assignee != null and s.assignee.id == m.id}" th:text="${m.name}">m</option>
+                            </select>
+                            <button class="w-full rounded-lg bg-coffee text-ivory px-2 py-1.5 text-xs font-medium">Assign</button>
+                        </form>
+                    </details>
+                    <form th:action="@{/scopes/{id}/delete(id=${s.id})}" method="post" onsubmit="return confirm('Remove this responsibility?');">
+                        <button class="text-xs text-maroon hover:text-maroon/70">🗑</button>
+                    </form>
+                </div>
+            </div>
+            <p th:if="${jobScopes.isEmpty()}" class="text-sm text-taupe text-center py-6">No responsibilities defined yet.</p>
+        </div>
+
+        <form th:action="@{/groups/{id}/scopes(id=${group.id})}" method="post"
+              class="flex flex-col sm:flex-row gap-2 px-7 pb-7">
+            <input name="description" required placeholder="Add a responsibility (e.g. Venue arrangements)"
+                   class="flex-1 rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
+            <select name="assigneeId" class="rounded-lg border border-beige px-3 py-2 text-sm bg-cream sm:w-48">
+                <option value="">— Unassigned —</option>
+                <option th:each="m : ${members}" th:value="${m.id}" th:text="${m.name}">member</option>
+            </select>
+            <button class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2 text-sm font-medium transition">Add</button>
+        </form>
+    </section>
+
+    <!-- ============ FILES ============ -->
+    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm p-7">
+        <h2 class="font-serif text-2xl text-coffee mb-1">Files &amp; Documents</h2>
+        <p class="text-xs text-taupe mb-5">PDF · DOCX · XLSX · PNG · JPG · ZIP — max 10 MB per file</p>
+
+        <!-- Upload -->
+        <form th:action="@{/groups/{id}/files(id=${group.id})}" method="post" enctype="multipart/form-data"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-6 bg-cream border border-beige rounded-xl2 p-4">
+            <input type="file" name="file" required
+                   class="rounded-lg border border-beige px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-coffee file:text-ivory file:px-3 file:py-1.5 file:text-xs file:cursor-pointer">
+            <select name="category" class="rounded-lg border border-beige px-3 py-2 text-sm bg-ivory">
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}">cat</option>
+            </select>
+            <input name="displayName" placeholder="Display name (optional)" class="rounded-lg border border-beige px-3 py-2 text-sm">
+            <button class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Upload File</button>
+        </form>
+
+        <!-- Previews -->
+        <div th:if="${!previews.isEmpty()}" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+            <a th:each="p : ${previews}" th:href="@{/files/{id}/preview(id=${p.id})}" target="_blank"
+               class="border border-beige rounded-xl2 overflow-hidden bg-cream hover:border-gold transition block">
+                <img th:src="@{/files/{id}/preview(id=${p.id})}" class="w-full h-32 object-cover" th:alt="${p.displayName}">
+                <p class="text-[11px] px-3 py-2 truncate text-charcoal/70" th:text="${p.displayName}">img</p>
+            </a>
+        </div>
+
+        <!-- File table -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wider text-taupe border-b border-beige">
+                    <th class="py-2.5 pr-4 font-medium">Name</th>
+                    <th class="py-2.5 pr-4 font-medium">Category</th>
+                    <th class="py-2.5 pr-4 font-medium">Type</th>
+                    <th class="py-2.5 pr-4 font-medium">Size</th>
+                    <th class="py-2.5 pr-4 font-medium">Uploaded</th>
+                    <th class="py-2.5 pr-4 font-medium">By</th>
+                    <th class="py-2.5 font-medium text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-beige/70">
+                <tr th:each="f : ${files}" class="hover:bg-cream/50">
+                    <td class="py-3 pr-4 font-medium text-coffee" th:text="${f.displayName}">file</td>
+                    <td class="py-3 pr-4 text-xs" th:text="${f.category}">cat</td>
+                    <td class="py-3 pr-4 text-xs uppercase text-taupe"
+                        th:text="${f.fileType != null and f.fileType.contains('/')} ? ${f.fileType.substring(f.fileType.indexOf('/') + 1)} : ${f.fileType}">type</td>
+                    <td class="py-3 pr-4 text-xs text-taupe" th:text="${#numbers.formatDecimal(f.fileSize / 1024.0, 1, 1)} + ' KB'">size</td>
+                    <td class="py-3 pr-4 text-xs text-taupe" th:text="${#temporals.format(f.uploadedAt, 'dd MMM yyyy')}">date</td>
+                    <td class="py-3 pr-4 text-xs text-taupe" th:text="${f.uploadedBy}">by</td>
+                    <td class="py-3">
+                        <div class="flex items-center justify-end gap-2">
+                            <a th:if="${f.isPreviewable()}" th:href="@{/files/{id}/preview(id=${f.id})}" target="_blank"
+                               class="text-xs text-coffee hover:text-gold" title="Preview">👁</a>
+                            <a th:href="@{/files/{id}/download(id=${f.id})}" class="text-xs text-coffee hover:text-gold" title="Download">⬇</a>
+                            <details class="relative inline-block">
+                                <summary class="text-xs cursor-pointer text-taupe hover:text-coffee" title="Rename">✎</summary>
+                                <form th:action="@{/files/{id}/rename(id=${f.id})}" method="post"
+                                      class="absolute right-0 mt-2 z-30 w-56 bg-ivory border border-beige rounded-xl2 shadow-xl p-3 space-y-2">
+                                    <input name="displayName" th:value="${f.displayName}" required
+                                           class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                    <button class="w-full rounded-lg bg-coffee text-ivory px-2 py-1.5 text-xs font-medium">Rename</button>
+                                </form>
+                            </details>
+                            <form th:action="@{/files/{id}/delete(id=${f.id})}" method="post" onsubmit="return confirm('Delete this file?');">
+                                <button class="text-xs text-maroon hover:text-maroon/70" title="Delete">🗑</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${files.isEmpty()}" class="text-sm text-taupe text-center py-8">No documents yet — upload the first one above.</p>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{layout :: toast}"></div>
+<script th:replace="~{layout :: toastScript}"></script>
+<script th:replace="~{layout :: sidebarScript}"></script>
+</body>
+</html>
