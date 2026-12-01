@@ -13,15 +13,18 @@ RUN mvn -q clean package -DskipTests -B
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 
-# Non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-USER appuser
-
-# Persistent storage for the H2 database and uploaded files
-RUN mkdir -p /app/data /app/uploads && chown -R appuser:appgroup /app/data /app/uploads
-ENV APP_FILE_STORAGE_DIR=/app/uploads
+# Persistent storage for the H2 database and uploaded files.
+# Created while still root, then handed to the non-root user.
+RUN mkdir -p /app/data /app/uploads \
+    && addgroup -S appgroup \
+    && adduser -S appuser -G appgroup \
+    && chown -R appuser:appgroup /app/data /app/uploads
 
 COPY --from=build /app/target/event-manager-1.0.0.jar app.jar
+RUN chown appuser:appgroup app.jar
+
+USER appuser
+ENV APP_FILE_STORAGE_DIR=/app/uploads
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
