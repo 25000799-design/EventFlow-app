@@ -318,7 +318,7 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 
 .hero-card {
     background: var(--ivory); border: 1px solid var(--beige); border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm); padding: 28px; position: relative; overflow: hidden;
+    box-shadow: var(--shadow-sm); padding: 28px; position: relative;
 }
 .hero-card::before {
     content: ''; position: absolute; top: -60px; right: -60px;
@@ -675,3 +675,19 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 /* sidebar overlay (app pages) */
 .sidebar-overlay { position: fixed; inset: 0; background: rgba(37,23,17,.5); z-index: 45; display: none; }
 .sidebar-overlay.show { display: block; }
+
+/* popover edit forms: scrollable, never clipped off-screen */
+.popover-form {
+    max-height: 70vh;
+    overflow-y: auto;
+    z-index: 70;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--beige);
+    background: var(--ivory);
+}
+.popover-form::-webkit-scrollbar { width: 5px; }
+.popover-form::-webkit-scrollbar-thumb { background: var(--taupe-light); border-radius: 99px; }
+
+/* task card edit popover should overlay siblings, not push them */
+.task-card { overflow: visible; }
+.task-list { overflow: visible; }

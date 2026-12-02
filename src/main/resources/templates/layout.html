@@ -134,6 +134,23 @@
         btn.nextElementSibling.classList.toggle('open');
     }
     function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
+
+    // ---- scroll preservation across form POSTs ----
+    // every form submit stores the current scroll position; on page load,
+    // if the previous page was the same URL, restore it so the user
+    // stays where they were after toggling/uploading/etc.
+    document.addEventListener('submit', () => {
+        try { sessionStorage.setItem('ef-scroll', JSON.stringify({ url: location.pathname, y: window.scrollY })); } catch (e) {}
+    }, true);
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('ef-scroll') || 'null');
+            if (saved && saved.url === location.pathname) {
+                window.scrollTo(0, saved.y);
+            }
+            sessionStorage.removeItem('ef-scroll');
+        } catch (e) {}
+    });
 </script>
 
 </body>

@@ -127,7 +127,7 @@
         <!-- ============ TASK LIST ============ -->
         <div class="task-list">
             <div th:each="t : ${tasks}" class="task-card"
-                 th:classappend="${t.priority.name() == 'HIGH'} ? 'p-high' : (${t.priority.name() == 'MEDIUM'} ? 'p-medium' : 'p-low') + (${t.status.name() == 'DONE'} ? ' done' : '')"
+                 th:classappend="(${t.priority.name() == 'HIGH'} ? 'p-high' : (${t.priority.name() == 'MEDIUM'} ? 'p-medium' : 'p-low')) + (${t.status.name() == 'DONE'} ? ' done' : '')"
                  th:attr="data-done=${t.status.name() == 'DONE'}">
                 <!-- status toggle (existing) -->
                 <form th:action="@{/tasks/{id}/status(id=${t.id})}" method="post" style="display:flex">
@@ -159,7 +159,7 @@
                     <details class="relative">
                         <summary class="btn btn-ghost btn-sm" style="padding:5px 9px">✎</summary>
                         <form th:action="@{/tasks/{id}/update(id=${t.id})}" method="post"
-                              class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:50;width:min(420px,86vw)">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(420px,86vw)">
                             <div class="field"><label>Task title</label>
                                 <input name="title" required th:value="${t.title}"></div>
                             <div class="field"><label>Description</label>
@@ -274,7 +274,7 @@
                     <details class="relative">
                         <summary class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Reassign">✎</summary>
                         <form th:action="@{/scopes/{id}/assign(id=${s.id})}" method="post"
-                              class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:50;width:240px">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:240px">
                             <div class="field"><label>Assignee</label>
                                 <select name="assigneeId">
                                     <option value="">— Unassigned —</option>
@@ -320,7 +320,7 @@
                 <details class="relative">
                     <summary class="btn btn-ghost btn-sm">⚙ Manage group</summary>
                     <form th:action="@{/groups/{id}/edit(id=${group.id})}" method="post"
-                          class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:50;width:min(340px,84vw)">
+                          class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(340px,84vw)">
                         <div class="field"><label>Group name</label>
                             <input name="name" required th:value="${group.name}"></div>
                         <div class="field"><label>Description</label>
@@ -404,7 +404,7 @@
                     <details class="relative">
                         <summary class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Rename">✎</summary>
                         <form th:action="@{/files/{id}/rename(id=${f.id})}" method="post"
-                              class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:50;width:220px">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:220px">
                             <div class="field"><label>New name</label>
                                 <input name="displayName" required th:value="${f.displayName}"></div>
                             <button class="btn btn-primary" style="width:100%;margin-top:10px">Rename</button>

@@ -47,7 +47,7 @@
             <details style="margin-top:16px;position:relative">
                 <summary class="btn btn-ghost btn-sm" style="display:inline-flex">✎ Edit Details</summary>
                 <form th:action="@{/events/{id}/edit(id=${currentEvent.id})}" method="post"
-                      class="card card-pad" style="position:absolute;left:0;margin-top:10px;z-index:60;width:min(560px,90vw);display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                      class="card card-pad popover-form" style="position:absolute;left:0;margin-top:10px;width:min(560px,90vw);display:grid;grid-template-columns:1fr 1fr;gap:10px">
                     <div class="field"><label>Name</label><input name="name" required th:value="${currentEvent.name}"></div>
                     <div class="field"><label>Date</label><input name="eventDate" type="date" th:value="${currentEvent.eventDate != null} ? ${#temporals.format(currentEvent.eventDate, 'yyyy-MM-dd')} : ''"></div>
                     <div class="field"><label>Venue</label><input name="venue" th:value="${currentEvent.venue}"></div>
@@ -127,7 +127,7 @@
                     <details class="relative">
                         <summary class="btn btn-primary btn-sm">＋ Add Group</summary>
                         <form th:action="@{/events/{id}/groups(id=${currentEvent.id})}" method="post"
-                              class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:60;width:300px">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:300px">
                             <div class="field"><label>Group name</label>
                                 <input name="name" required placeholder="e.g. Sponsorship"></div>
                             <div class="field"><label>Description</label>
