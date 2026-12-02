@@ -78,26 +78,85 @@ public class EventController {
         ra.addFlashAttribute("toast", message);
     }
 
+    /** Event status: completed (all tasks done or date passed), live (date in future), upcoming otherwise. */
+    private String eventStatus(Event ev, List<Task> tasks) {
+        if (ev.getEventDate() == null) return "upcoming";
+        if (ev.getEventDate().isBefore(LocalDate.now())) return "completed";
+        if (!tasks.isEmpty() && tasks.stream().allMatch(t -> t.getStatus() == Task.Status.DONE)) return "completed";
+        return tasks.stream().anyMatch(t -> t.getStatus() == Task.Status.IN_PROGRESS) ? "live" : "upcoming";
+    }
+
+    /** Sidebar shared model: event status dots and group counts per event. */
+    private void sidebarModel(Model model, List<Event> events) {
+        java.util.Map<Long, String> status = new java.util.LinkedHashMap<>();
+        java.util.Map<Long, Long> counts = new java.util.LinkedHashMap<>();
+        java.util.Map<Long, List<GroupDivision>> groupsByEvent = new java.util.LinkedHashMap<>();
+        for (Event ev : events) {
+            status.put(ev.getId(), eventStatus(ev, taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(ev.getId())));
+            List<GroupDivision> gs = groupRepo.findByEventIdOrderByNameAsc(ev.getId());
+            counts.put(ev.getId(), (long) gs.size());
+            groupsByEvent.put(ev.getId(), gs);
+        }
+        model.addAttribute("events", events);
+        model.addAttribute("eventStatus", status);
+        model.addAttribute("groupCounts", counts);
+        model.addAttribute("groupsByEvent", groupsByEvent);
+    }
+
+    /** Calendar grid model for a month (Sunday-first). */
+    private void calendarModel(Model model, String month, List<Task> tasks) {
+        java.time.YearMonth calMonth;
+        try {
+            calMonth = (month == null || month.isBlank()) ? java.time.YearMonth.now() : java.time.YearMonth.parse(month);
+        } catch (Exception e) {
+            calMonth = java.time.YearMonth.now();
+        }
+        java.util.Map<java.time.LocalDate, List<Task>> byDate = new java.util.LinkedHashMap<>();
+        for (Task t : tasks) {
+            if (t.getDueDateTime() == null) continue;
+            byDate.computeIfAbsent(t.getDueDateTime().toLocalDate(), k -> new ArrayList<>()).add(t);
+        }
+        record CalDay(java.time.LocalDate date, List<Task> dueTasks) {}
+        List<CalDay> calendarDays = new ArrayList<>();
+        int leadingBlanks = calMonth.atDay(1).getDayOfWeek().getValue() % 7;
+        for (int i = 0; i < leadingBlanks; i++) calendarDays.add(new CalDay(null, List.of()));
+        for (java.time.LocalDate d = calMonth.atDay(1); !d.isAfter(calMonth.atEndOfMonth()); d = d.plusDays(1)) {
+            calendarDays.add(new CalDay(d, byDate.getOrDefault(d, List.of())));
+        }
+        model.addAttribute("calendarDays", calendarDays);
+        model.addAttribute("calMonth", calMonth);
+        model.addAttribute("today", LocalDate.now());
+    }
+
     // ---------- Landing page: all events ----------
 
     @GetMapping("/")
     public String eventsHome(Model model) {
         List<Event> events = eventRepo.findAll();
-        record EventCard(Event event, String countdown, long tasks, long done, long members, int pct, long overdue) {}
+        record EventCard(Event event, String status, String countdown, long tasks, long done,
+                         long members, long divisions, int pct, long overdue, int daysToGo) {}
         List<EventCard> cards = new ArrayList<>();
         for (Event ev : events) {
             List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(ev.getId());
             long done = tasks.stream().filter(t -> t.getStatus() == Task.Status.DONE).count();
             long overdue = tasks.stream().filter(Task::isOverdue).count();
-            long members = groupRepo.findByEventIdOrderByNameAsc(ev.getId()).stream()
-                    .mapToLong(g -> g.getMembers().size()).sum();
+            List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(ev.getId());
+            long members = groups.stream().mapToLong(g -> g.getMembers().size()).sum();
             int pct = tasks.isEmpty() ? 0 : (int) (done * 100 / tasks.size());
-            cards.add(new EventCard(ev, countdown(ev), tasks.size(), done, members, pct, overdue));
+            int days = ev.getEventDate() == null ? Integer.MIN_VALUE
+                    : (int) java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), ev.getEventDate());
+            cards.add(new EventCard(ev, eventStatus(ev, tasks), countdown(ev), tasks.size(), done,
+                    members, groups.size(), pct, overdue, days));
         }
-        model.addAttribute("events", events);
+        long totalTasks = cards.stream().mapToLong(EventCard::tasks).sum();
+        long totalDone = cards.stream().mapToLong(EventCard::done).sum();
+        long totalOverdue = cards.stream().mapToLong(EventCard::overdue).sum();
         model.addAttribute("cards", cards);
+        model.addAttribute("totalTasks", totalTasks);
+        model.addAttribute("totalDone", totalDone);
+        model.addAttribute("totalOverdue", totalOverdue);
+        sidebarModel(model, events);
         model.addAttribute("page", "events");
-        model.addAttribute("groupsByEvent", java.util.Map.<Long, List<GroupDivision>>of());
         model.addAttribute("activeEventId", (Long) null);
         model.addAttribute("activeGroupId", (Long) null);
         return "events";
@@ -110,23 +169,21 @@ public class EventController {
         List<Event> events = eventRepo.findAll();
         Event current = eventRepo.findById(id).orElse(null);
         if (current == null) return "redirect:/";
-        model.addAttribute("events", events);
+        sidebarModel(model, events);
         model.addAttribute("activeEventId", current.getId());
         model.addAttribute("activeGroupId", (Long) null);
         model.addAttribute("page", "dashboard");
         List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(current.getId());
-
-        java.util.Map<Long, List<GroupDivision>> groupsByEvent = new java.util.LinkedHashMap<>();
-        for (Event ev : events) {
-            groupsByEvent.put(ev.getId(), groupRepo.findByEventIdOrderByNameAsc(ev.getId()));
-        }
-        model.addAttribute("groupsByEvent", groupsByEvent);
         List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(current.getId());
 
         long done = tasks.stream().filter(t -> t.getStatus() == Task.Status.DONE).count();
         long inProgress = tasks.stream().filter(t -> t.getStatus() == Task.Status.IN_PROGRESS).count();
         long todo = tasks.stream().filter(t -> t.getStatus() == Task.Status.TODO).count();
         long overdue = tasks.stream().filter(Task::isOverdue).count();
+        long members = groups.stream().mapToLong(g -> g.getMembers().size()).sum();
+        int pct = tasks.isEmpty() ? 0 : (int) (done * 100 / tasks.size());
+        int daysToGo = current.getEventDate() == null ? Integer.MIN_VALUE
+                : (int) java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), current.getEventDate());
 
         // Important tasks: ranked overdue-high > high > medium > low
         List<Task> important = tasks.stream()
@@ -137,41 +194,46 @@ public class EventController {
                 .limit(8)
                 .toList();
 
-        // Reminders
-        record Reminder(Task task, boolean overdue, LocalDateTime due) {}
-        List<Reminder> reminders = new ArrayList<>();
-        for (Task t : tasks) {
-            if (t.isOverdue() || t.isDueSoon()) {
-                reminders.add(new Reminder(t, t.isOverdue(), t.getDueDateTime()));
-            }
-        }
-        reminders.sort(Comparator.comparing(Reminder::due));
+        // Upcoming deadlines (not done, soonest due), and overdue list
+        List<Task> upcoming = tasks.stream()
+                .filter(t -> t.getStatus() != Task.Status.DONE && t.getDueDateTime() != null)
+                .sorted(Comparator.comparing(Task::getDueDateTime))
+                .limit(6)
+                .toList();
+        List<Task> overdueTasks = tasks.stream()
+                .filter(Task::isOverdue)
+                .sorted(Comparator.comparing(Task::getDueDateTime))
+                .toList();
 
         // Group stats
-        record GroupStat(GroupDivision group, long tasks, long done, long members, int pct) {}
+        record GroupStat(GroupDivision group, long tasks, long done, long members, int pct, String initials) {}
         List<GroupStat> groupStats = groups.stream().map(g -> {
             List<Task> gt = g.getTasks();
             long d = gt.stream().filter(t -> t.getStatus() == Task.Status.DONE).count();
-            int pct = gt.isEmpty() ? 0 : (int) (d * 100 / gt.size());
-            return new GroupStat(g, gt.size(), d, g.getMembers().size(), pct);
+            int gp = gt.isEmpty() ? 0 : (int) (d * 100 / gt.size());
+            String ini = g.getMembers().stream()
+                    .map(m -> m.getName().replaceAll("[^A-Za-z ]", "").trim().isEmpty() ? "  "
+                            : m.getName().trim().substring(0, Math.min(2, m.getName().trim().length())).toUpperCase())
+                    .collect(java.util.stream.Collectors.joining(" "));
+            return new GroupStat(g, gt.size(), d, g.getMembers().size(), gp, ini);
         }).toList();
 
         model.addAttribute("currentEvent", current);
+        model.addAttribute("eventStatusStr", eventStatus(current, tasks));
         model.addAttribute("groups", groups);
-        model.addAttribute("groupsByEvent", groupsByEvent);
         model.addAttribute("tasks", tasks);
         model.addAttribute("importantTasks", important);
-        model.addAttribute("reminders", reminders);
+        model.addAttribute("upcomingTasks", upcoming);
+        model.addAttribute("overdueTasks", overdueTasks);
         model.addAttribute("groupStats", groupStats);
-        model.addAttribute("countdown", countdown(current));
+        model.addAttribute("daysToGo", daysToGo);
+        model.addAttribute("memberCount", members);
         model.addAttribute("doneCount", done);
         model.addAttribute("inProgressCount", inProgress);
         model.addAttribute("todoCount", todo);
         model.addAttribute("overdueCount", overdue);
         model.addAttribute("totalCount", tasks.size());
-        model.addAttribute("priorities", Task.Priority.values());
-        model.addAttribute("statuses", Task.Status.values());
-        model.addAttribute("categories", fileCategories());
+        model.addAttribute("completionPct", pct);
         model.addAttribute("dtFmt", DT_FMT);
         return "dashboard";
     }
@@ -179,12 +241,20 @@ public class EventController {
     // ---------- Gantt chart ----------
 
     @GetMapping("/events/{id}/gantt")
-    public String gantt(@PathVariable Long id, Model model) {
+    public String gantt(@PathVariable Long id,
+                        @RequestParam(required = false) Long division,
+                        Model model) {
         Event event = eventRepo.findById(id).orElse(null);
         if (event == null) return "redirect:/";
 
         List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(id);
         List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(id);
+
+        // division filter
+        List<Task> shown = (division == null) ? tasks
+                : tasks.stream().filter(t -> t.getGroup().getId().equals(division)).toList();
+        List<GroupDivision> shownGroups = (division == null) ? groups
+                : groups.stream().filter(g -> g.getId().equals(division)).toList();
 
         // Timeline bounds: earliest task start (or event-typical window) to latest due (or event date)
         LocalDateTime now = LocalDateTime.now();
@@ -204,7 +274,7 @@ public class EventController {
 
         record GanttTask(Task task, LocalDateTime start, LocalDateTime end, int leftPct, int widthPct) {}
         List<GanttTask> bars = new ArrayList<>();
-        for (Task t : tasks) {
+        for (Task t : shown) {
             LocalDateTime start = t.chartStart();
             LocalDateTime end = t.getDueDateTime();
             if (start == null && end == null) continue;
@@ -218,36 +288,120 @@ public class EventController {
             long fromStart = Duration.between(min, start).toMinutes();
             long len = Duration.between(start, end).toMinutes();
             int left = totalMinutes <= 0 ? 0 : (int) Math.round(fromStart * 100.0 / totalMinutes);
-            int width = totalMinutes <= 0 ? 0 : Math.max(1, (int) Math.round(len * 100.0 / totalMinutes));
-            bars.add(new GanttTask(t, start, end, Math.max(0, Math.min(100, left)), Math.min(100, width)));
+            // single-day tasks get a visible minimum width
+            int width = totalMinutes <= 0 ? 0 : (int) Math.round(len * 100.0 / totalMinutes);
+            width = Math.max(width, 2);
+            if (width > 100) width = 100;
+            left = Math.max(0, Math.min(98, left));
+            bars.add(new GanttTask(t, start, end, left, width));
         }
 
-        long dayCount = Math.max(1, Duration.between(min, max).toDays());
-        List<java.time.LocalDate> dayTicks = new ArrayList<>();
-        // ~12 evenly spaced date labels
-        int stepDays = (int) Math.max(1, Math.round(dayCount / 12.0));
-        for (java.time.LocalDate d = min.toLocalDate(); !d.isAfter(max.toLocalDate()); d = d.plusDays(stepDays)) {
-            dayTicks.add(d);
+        // month header cells
+        record MonthCell(String label, int leftPct, int widthPct) {}
+        List<MonthCell> monthCells = new ArrayList<>();
+        java.time.LocalDate cursor = min.toLocalDate().withDayOfMonth(1);
+        while (!cursor.isAfter(max.toLocalDate())) {
+            java.time.LocalDate cellStart = cursor.isBefore(min.toLocalDate()) ? min.toLocalDate() : cursor;
+            java.time.LocalDate nextMonth = cursor.plusMonths(1).withDayOfMonth(1);
+            java.time.LocalDate cellEnd = nextMonth.isAfter(max.toLocalDate()) ? max.toLocalDate()
+                    : nextMonth.minusDays(1);
+            long cellMinutes = Duration.between(cellStart.atStartOfDay(), cellEnd.plusDays(1).atStartOfDay()).toMinutes();
+            long fromMin = Duration.between(min, cellStart.atStartOfDay()).toMinutes();
+            int leftPct = (int) Math.round(fromMin * 100.0 / totalMinutes);
+            int widthPct = (int) Math.max(8, Math.round(cellMinutes * 100.0 / totalMinutes));
+            monthCells.add(new MonthCell(cursor.getMonth().getDisplayName(
+                    java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPct, widthPct));
+            cursor = nextMonth;
         }
+
         int todayPct = -1;
         if (!now.isBefore(min) && !now.isAfter(max)) {
             todayPct = (int) Math.round(Duration.between(min, now).toMinutes() * 100.0 / totalMinutes);
         }
 
+        sidebarModel(model, eventRepo.findAll());
         model.addAttribute("event", event);
-        model.addAttribute("events", eventRepo.findAll());
-        model.addAttribute("groupsByEvent", groupsByEventMap(eventRepo.findAll()));
         model.addAttribute("activeEventId", event.getId());
         model.addAttribute("activeGroupId", (Long) null);
         model.addAttribute("page", "gantt");
-        model.addAttribute("groups", groups);
+        model.addAttribute("groups", shownGroups);
+        model.addAttribute("allGroups", groups);
+        java.util.Map<Long, Long> groupTaskCounts = new java.util.LinkedHashMap<>();
+        for (GroupDivision g : shownGroups) {
+            groupTaskCounts.put(g.getId(), shown.stream()
+                    .filter(t -> t.getGroup().getId().equals(g.getId())).count());
+        }
+        model.addAttribute("groupTaskCounts", groupTaskCounts);
+        model.addAttribute("division", division);
         model.addAttribute("bars", bars);
         model.addAttribute("minDate", min);
         model.addAttribute("maxDate", max);
-        model.addAttribute("dayTicks", dayTicks);
+        model.addAttribute("monthCells", monthCells);
         model.addAttribute("todayPct", todayPct);
         model.addAttribute("dtFmt", DT_FMT);
         return "gantt";
+    }
+
+    // ---------- Event calendar (Month / Week / List) ----------
+
+    @GetMapping("/events/{id}/calendar")
+    public String eventCalendar(@PathVariable Long id,
+                                @RequestParam(defaultValue = "month") String view,
+                                @RequestParam(required = false) String month,
+                                Model model) {
+        Event event = eventRepo.findById(id).orElse(null);
+        if (event == null) return "redirect:/";
+
+        List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(id);
+
+        // week cursor: start on Sunday of the current or given week
+        LocalDate weekStart;
+        if (month != null && month.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            try { weekStart = java.time.LocalDate.parse(month); } catch (Exception e) { weekStart = LocalDate.now(); }
+        } else if (month != null && month.matches("\\d{4}-\\d{2}")) {
+            try { weekStart = java.time.YearMonth.parse(month).atDay(1); } catch (Exception e) { weekStart = LocalDate.now(); }
+        } else {
+            weekStart = LocalDate.now();
+        }
+        weekStart = weekStart.minusDays(weekStart.getDayOfWeek().getValue() % 7);
+
+        if (view.equals("week")) {
+            record WeekDay(LocalDate date, List<Task> dueTasks) {}
+            List<WeekDay> weekDays = new ArrayList<>();
+            for (int i = 0; i < 7; i++) {
+                LocalDate d = weekStart.plusDays(i);
+                List<Task> dt = tasks.stream()
+                        .filter(t -> t.getDueDateTime() != null && t.getDueDateTime().toLocalDate().equals(d))
+                        .toList();
+                weekDays.add(new WeekDay(d, dt));
+            }
+            model.addAttribute("weekDays", weekDays);
+            model.addAttribute("weekStart", weekStart);
+            model.addAttribute("weekEnd", weekStart.plusDays(6));
+        } else if (view.equals("list")) {
+            model.addAttribute("listTasks", tasks.stream()
+                    .filter(t -> t.getDueDateTime() != null)
+                    .sorted(Comparator.comparing(Task::getDueDateTime))
+                    .toList());
+        } else {
+            calendarModel(model, (month != null && month.matches("\\d{4}-\\d{2}")) ? month : null, tasks);
+            // show month cursor in week mode too
+        }
+        if (view.equals("week")) {
+            model.addAttribute("calMonth", java.time.YearMonth.from(weekStart.plusDays(3)));
+        } else if (view.equals("list")) {
+            model.addAttribute("calMonth", java.time.YearMonth.now());
+        }
+
+        sidebarModel(model, eventRepo.findAll());
+        model.addAttribute("event", event);
+        model.addAttribute("activeEventId", event.getId());
+        model.addAttribute("activeGroupId", (Long) null);
+        model.addAttribute("page", "calendar");
+        model.addAttribute("view", view);
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("dtFmt", DT_FMT);
+        return "calendar";
     }
 
     // ---------- Group dashboard ----------
@@ -293,26 +447,7 @@ public class EventController {
         List<GroupFile> previews = files.stream().filter(GroupFile::isPreviewable).limit(3).toList();
 
         // ---- Division calendar (month grid) ----
-        java.time.YearMonth calMonth;
-        try {
-            calMonth = (month == null || month.isBlank()) ? java.time.YearMonth.now()
-                    : java.time.YearMonth.parse(month);
-        } catch (Exception e) {
-            calMonth = java.time.YearMonth.now();
-        }
-        java.time.LocalDate firstOfMonth = calMonth.atDay(1);
-        int leadingBlanks = firstOfMonth.getDayOfWeek().getValue() % 7; // Sunday-first grid
-        record CalDay(java.time.LocalDate date, List<Task> dueTasks) {}
-        List<CalDay> calendarDays = new ArrayList<>();
-        for (int i = 0; i < leadingBlanks; i++) calendarDays.add(new CalDay(null, List.of()));
-        java.util.Map<java.time.LocalDate, List<Task>> byDate = new java.util.HashMap<>();
-        for (Task t : allTasks) {
-            if (t.getDueDateTime() == null) continue;
-            byDate.computeIfAbsent(t.getDueDateTime().toLocalDate(), k -> new ArrayList<>()).add(t);
-        }
-        for (java.time.LocalDate d = firstOfMonth; !d.isAfter(calMonth.atEndOfMonth()); d = d.plusDays(1)) {
-            calendarDays.add(new CalDay(d, byDate.getOrDefault(d, List.of())));
-        }
+        calendarModel(model, month, allTasks);
 
         model.addAttribute("group", group);
         model.addAttribute("event", event);
@@ -339,9 +474,6 @@ public class EventController {
         model.addAttribute("statuses", Task.Status.values());
         model.addAttribute("categories", fileCategories());
         model.addAttribute("dtFmt", DT_FMT);
-        model.addAttribute("calendarDays", calendarDays);
-        model.addAttribute("calMonth", calMonth);
-        model.addAttribute("today", java.time.LocalDate.now());
         return "group";
     }
 
@@ -395,14 +527,25 @@ public class EventController {
         Event e = eventRepo.findById(id).orElse(null);
         if (e != null) {
             for (GroupDivision g : groupRepo.findByEventIdOrderByNameAsc(id)) {
-                for (GroupFile f : g.getFiles()) {
-                    storage.delete(f.getStoredFileName());
-                }
+                deleteGroupContents(g);
             }
             eventRepo.delete(e);
         }
         flash(ra, "Event deleted.");
         return "redirect:/";
+    }
+
+    /** Deletes everything under a group (files on disk + task/scope/member/file rows). */
+    private void deleteGroupContents(GroupDivision g) {
+        for (GroupFile f : g.getFiles()) {
+            storage.delete(f.getStoredFileName());
+        }
+        taskRepo.deleteAll(taskRepo.findByGroupId(g.getId()));
+        jobScopeRepo.deleteAll(jobScopeRepo.findByGroupIdOrderByCompletedAscIdAsc(g.getId()));
+        fileRepo.deleteAll(fileRepo.findByGroupIdOrderByUploadedAtDesc(g.getId()));
+        memberRepo.deleteAll(g.getMembers());
+        groupRepo.delete(g);
+        groupRepo.flush();
     }
 
     // ---------- Group CRUD ----------
@@ -444,10 +587,7 @@ public class EventController {
         GroupDivision g = groupRepo.findById(id).orElse(null);
         if (g != null) {
             Long eventId = g.getEvent().getId();
-            for (GroupFile f : g.getFiles()) {
-                storage.delete(f.getStoredFileName());
-            }
-            groupRepo.delete(g);
+            deleteGroupContents(g);
             flash(ra, "Group '" + g.getName() + "' and its contents were deleted.");
             return "redirect:/events/" + eventId;
         }

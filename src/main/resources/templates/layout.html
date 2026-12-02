@@ -4,144 +4,136 @@
 
 <!-- ============ SIDEBAR ============ -->
 <aside th:fragment="sidebar(page, activeEventId, activeGroupId, events)"
-       class="fixed inset-y-0 left-0 z-40 w-72 bg-chocolate text-beige transform -translate-x-full md:translate-x-0 transition-transform duration-200 flex flex-col overflow-y-auto"
-       id="app-sidebar">
+       class="sidebar" id="app-sidebar">
 
     <!-- Brand -->
-    <div class="px-6 pt-7 pb-5 border-b border-white/10">
-        <a th:href="@{/}" class="flex items-center gap-3 group">
-            <span class="w-9 h-9 rounded-full bg-gold/90 flex items-center justify-center text-chocolate font-serif font-bold text-lg">E</span>
-            <span>
-                <span class="block font-serif text-xl tracking-wide text-ivory">EventFlow</span>
-                <span class="block text-[10px] uppercase tracking-[0.25em] text-taupe">Atelier of Events</span>
-            </span>
-        </a>
+    <div class="brand">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
     </div>
 
     <!-- Main menu -->
-    <nav class="px-4 pt-6 space-y-1">
-        <p class="px-3 text-[10px] uppercase tracking-[0.3em] text-taupe/80 mb-2">Main Menu</p>
+    <div class="sidebar-scroll">
+        <p class="nav-label">Main Menu</p>
         <a th:href="@{/}"
-           th:classappend="${page == 'events'} ? 'bg-gold/90 text-chocolate font-semibold' : 'text-beige hover:bg-white/5'"
-           class="flex items-center gap-3 rounded-xl2 px-3 py-2.5 text-sm transition">
-            <span th:text="${page == 'events' ? '◈' : '◇'}">◇</span> My Events
+           th:classappend="${page == 'events'} ? 'active' : ''"
+           class="nav-item">
+            <span class="icon">◈</span> My Events
         </a>
-    </nav>
 
-    <!-- My Events -->
-    <div class="px-4 pt-6 flex-1">
-        <div class="flex items-center justify-between px-3 mb-2">
-            <p class="text-[10px] uppercase tracking-[0.3em] text-taupe/80">My Events</p>
-            <details class="relative">
-                <summary class="text-taupe hover:text-gold text-sm cursor-pointer" title="New event">＋</summary>
-                <div class="absolute right-0 mt-2 z-50 w-72 bg-ivory text-charcoal rounded-xl2 shadow-xl border border-beige p-4 space-y-2">
-                    <p class="font-serif text-coffee font-semibold text-sm">New Event</p>
-                    <form th:action="@{/events}" method="post" class="space-y-2">
-                        <input name="name" required placeholder="Event name"
-                               class="w-full rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
-                        <input name="eventDate" type="date"
-                               class="w-full rounded-lg border border-beige px-3 py-2 text-sm text-charcoal">
-                        <input name="venue" placeholder="Venue"
-                               class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
-                        <textarea name="description" rows="2" placeholder="Description"
-                                  class="w-full rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
-                        <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Create Event</button>
-                    </form>
-                </div>
-            </details>
+        <p class="nav-label">My Events</p>
+
+        <div th:if="${events.isEmpty()}" class="nav-item" style="cursor:default;color:var(--taupe)">
+            No events yet.
         </div>
 
-        <div th:each="ev : ${events}" class="mb-1">
-            <details th:attr="open=${activeEventId != null and activeEventId == ev.id}">
-                <summary th:classappend="${activeEventId != null and activeEventId == ev.id} ? 'bg-gold/20 text-gold' : 'hover:bg-white/5'"
-                         class="flex items-center justify-between rounded-xl2 px-3 py-2 text-sm cursor-pointer transition">
-                    <span class="flex items-center gap-2 min-w-0">
-                        <span class="text-taupe">▾</span>
-                        <span class="truncate" th:text="${ev.name}">Event</span>
-                    </span>
-                </summary>
-                <div class="ml-4 mt-1 mb-2 space-y-0.5 border-l border-white/10 pl-3">
-                    <a th:href="@{/events/{id}(id=${ev.id})}"
-                       th:classappend="${(page == 'dashboard' or page == 'gantt') and activeEventId == ev.id} ? 'text-gold font-medium' : 'text-beige/80 hover:text-ivory'"
-                       class="block rounded-lg px-3 py-1.5 text-[13px] transition">◈ Overview</a>
-                    <a th:href="@{/events/{id}/gantt(id=${ev.id})}"
-                       th:classappend="${page == 'gantt' and activeEventId == ev.id} ? 'text-gold font-medium' : 'text-beige/80 hover:text-ivory'"
-                       class="block rounded-lg px-3 py-1.5 text-[13px] transition">▤ Timeline</a>
-                    <a th:each="g : ${groupsByEvent[ev.id]}"
-                       th:href="@{/groups/{id}(id=${g.id})}"
-                       th:classappend="${activeGroupId != null and activeGroupId == g.id} ? 'bg-gold/90 text-chocolate font-semibold rounded-lg' : 'text-beige/80 hover:text-ivory'"
-                       class="block px-3 py-1.5 text-[13px] transition">
-                        <span th:text="${activeGroupId != null and activeGroupId == g.id} ? '▸' : '·'">·</span>
-                        <span th:text="${g.name}">Group</span>
-                    </a>
-                </div>
-            </details>
+        <div class="event-block" th:each="ev : ${events}">
+            <button type="button" class="event-toggle"
+                    th:classappend="${activeEventId != null and activeEventId == ev.id} ? 'open' : ''"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot"
+                      th:classappend="${eventStatus != null and eventStatus[ev.id] != null} ? ${eventStatus[ev.id]} : 'upcoming'"></span>
+                <span class="ev-name" th:text="${ev.name}">Event</span>
+                <span class="badge" th:text="${groupCounts != null and groupCounts[ev.id] != null} ? ${groupCounts[ev.id]} : 0">0</span>
+            </button>
+            <div class="event-children"
+                  th:classappend="${activeEventId != null and activeEventId == ev.id} ? 'open' : ''">
+                <a th:href="@{/events/{id}(id=${ev.id})}"
+                   th:classappend="${page == 'dashboard' and activeEventId == ev.id} ? 'active' : ''"
+                   class="child page-link">◈ Overview</a>
+                <a th:href="@{/events/{id}/gantt(id=${ev.id})}"
+                   th:classappend="${page == 'gantt' and activeEventId == ev.id} ? 'active' : ''"
+                   class="child page-link">▤ Timeline</a>
+                <a th:href="@{/events/{id}/calendar(id=${ev.id})}"
+                   th:classappend="${page == 'calendar' and activeEventId == ev.id} ? 'active' : ''"
+                   class="child page-link">▦ Calendar</a>
+                <a th:each="g : ${groupsByEvent[ev.id]}"
+                   th:href="@{/groups/{id}(id=${g.id})}"
+                   th:classappend="${activeGroupId != null and activeGroupId == g.id} ? 'active' : ''"
+                   class="child"><span>·</span>&nbsp;<span th:text="${g.name}">Group</span></a>
+            </div>
         </div>
-
-        <p th:if="${events.isEmpty()}" class="text-sm text-taupe/80 px-3 py-2">No events yet.</p>
     </div>
 
-    <!-- Bottom navigation -->
-    <div class="px-4 py-5 border-t border-white/10 space-y-1">
-        <a href="#" onclick="notify('Settings coming soon'); return false;"
-           class="flex items-center gap-3 rounded-xl2 px-3 py-2 text-sm text-beige/80 hover:bg-white/5 transition">
-            <span>⚙</span> Settings
-        </a>
-        <a href="#" onclick="notify('Profile coming soon'); return false;"
-           class="flex items-center gap-3 rounded-xl2 px-3 py-2 text-sm text-beige/80 hover:bg-white/5 transition">
-            <span class="w-6 h-6 rounded-full bg-taupe/40 flex items-center justify-center text-[11px] text-ivory">A</span>
-            Profile
-        </a>
+    <!-- Bottom -->
+    <div class="sidebar-foot">
+        <div class="foot-avatar">A</div>
+        <div class="foot-meta">
+            <div class="foot-name">Aisya Rahman</div>
+            <div class="foot-role">Event Director</div>
+        </div>
     </div>
 </aside>
 
 <!-- ============ MOBILE TOP BAR ============ -->
-<div th:fragment="mobilebar" class="md:hidden sticky top-0 z-30 bg-chocolate text-ivory px-4 py-3 flex items-center justify-between">
-    <button onclick="toggleSidebar()" class="text-2xl leading-none">☰</button>
-    <span class="font-serif text-lg">EventFlow</span>
-    <span class="w-6"></span>
+<div th:fragment="mobilebar" class="mobile-bar">
+    <button onclick="toggleSidebar()" style="font-size:20px;color:inherit">☰</button>
+    <span style="font-family:'Playfair Display',serif;font-size:17px">EventFlow</span>
+    <span style="width:20px"></span>
 </div>
 
 <!-- ============ SIDEBAR OVERLAY ============ -->
-<div th:fragment="overlay" id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+<div th:fragment="overlay" id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(37,23,17,.5);z-index:45;display:none" onclick="toggleSidebar()"></div>
 
 <!-- ============ TOAST ============ -->
-<div th:fragment="toast" th:if="${toast != null}" id="toast"
-     class="fixed bottom-6 right-6 z-50 bg-chocolate text-ivory text-sm px-5 py-3 rounded-xl2 shadow-lg border border-gold/40">
+<div th:fragment="toast" th:if="${toast != null}" id="toast" class="toast show">
     <span th:text="${toast}">Saved</span>
 </div>
 <script th:fragment="toastScript" th:if="${toast != null}">
-    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.remove(); }, 3500);
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); }, 2800);
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.remove(); }, 3200);
 </script>
 
-<!-- ============ PRIORITY BADGE ============ -->
-<div th:fragment="priorityBadge(priority)" class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5"
-     th:classappend="${priority.name() == 'HIGH'} ? 'bg-maroon/10 text-maroon border border-maroon/40' : (${priority.name() == 'MEDIUM'} ? 'bg-gold/15 text-coffee border border-gold/50' : 'bg-beige/60 text-taupe border border-taupe/50')">
-    <span th:text="${priority.name() == 'HIGH'} ? '⚠' : (${priority.name() == 'MEDIUM'} ? '◆' : '·')">·</span>
-    <span th:text="${priority.name() == 'HIGH'} ? 'High Priority' : (${priority.name() == 'MEDIUM'} ? 'Medium' : 'Low')">P</span>
-</div>
+<!-- ============ STATUS PILL (event) ============ -->
+<span th:fragment="statusPill(status)" class="pill"
+      th:classappend="${status == 'live'} ? 'pill-live' : (${status == 'completed'} ? 'pill-done' : 'pill-upcoming')"
+      th:text="${status == 'live'} ? 'Live' : (${status == 'completed'} ? 'Completed' : 'Upcoming')">Live</span>
 
-<!-- ============ DEADLINE BADGE ============ -->
-<div th:fragment="deadlineBadge(task)" th:if="${task.dueDateTime != null and task.status.name() != 'DONE'}"
-     class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5"
-     th:classappend="${task.overdue} ? 'bg-maroon text-ivory' : (${task.dueSoon} ? 'bg-gold text-chocolate' : 'bg-beige/60 text-coffee')">
-    <span th:text="${task.overdue} ? '⌛' : (${task.dueSoon} ? '⏳' : '🕐')">🕐</span>
-    <span th:text="${task.overdue} ? 'Overdue' : (${task.dueSoon} ? 'Due Soon' : 'Scheduled')">Due</span>
-</div>
+<!-- ============ TASK STATUS CHIP ============ -->
+<span th:fragment="statusChip(status)" class="chip"
+      th:classappend="${status == 'DONE'} ? 'chip-done' : (${status == 'IN_PROGRESS'} ? 'chip-inprogress' : 'chip-todo')"
+      th:text="${status == 'DONE'} ? '✓ Done' : (${status == 'IN_PROGRESS'} ? '◐ In Progress' : '○ To Do')">Done</span>
+
+<!-- ============ PRIORITY CHIP ============ -->
+<span th:fragment="priorityChip(priority)" class="chip"
+      th:classappend="${priority == 'HIGH'} ? 'chip-high' : (${priority == 'MEDIUM'} ? 'chip-medium' : 'chip-low')"
+      th:text="${priority == 'HIGH'} ? '⚠ High' : (${priority == 'MEDIUM'} ? '◆ Medium' : '· Low')">High</span>
+
+<!-- ============ DEADLINE PILL (task) ============ -->
+<span th:fragment="deadlinePill(task)"
+      th:if="${task.dueDateTime != null and task.status.name() != 'DONE'}"
+      class="pill"
+      th:classappend="${task.overdue} ? 'pill-overdue' : (${task.dueSoon} ? 'pill-soon' : '')"
+      th:text="${task.overdue} ? 'Overdue' : 'Due Soon'">Due</span>
 
 <!-- ============ STAT CARD ============ -->
-<div th:fragment="statCard(label, value, accent)" class="bg-ivory border border-beige rounded-xl2 p-5">
-    <p class="text-[11px] uppercase tracking-[0.2em] text-taupe" th:text="${label}">Label</p>
-    <p class="font-serif text-3xl mt-2" th:classappend="${accent} ? ${accent} : 'text-charcoal'" th:text="${value}">0</p>
+<div th:fragment="statCard(label, value, accent)" class="stat"
+     th:classappend="${accent != null} ? 'accent-' + ${accent} : ''">
+    <p class="stat-label" th:text="${label}">Label</p>
+    <p class="stat-value" th:text="${value}">0</p>
 </div>
+
+<!-- ============ AVATAR ============ -->
+<span th:fragment="avatar(name)" class="avatar"
+      th:classappend="${avatarColors != null and avatarColors[name] != null} ? ${avatarColors[name]} : 'c' + (${name.hashCode() % 5 + 1} < 0 ? (${name.hashCode()} % 5 + 6) : (${name.hashCode()} % 5 + 1))"
+      th:title="${name}"
+      th:text="${#strings.length(name) >= 2} ? ${#strings.toUpperCase(name.substring(0,2))} : ${#strings.toUpperCase(name)}">NN</span>
 
 <script th:fragment="sidebarScript">
     function toggleSidebar() {
         const sb = document.getElementById('app-sidebar');
         const ov = document.getElementById('sidebar-overlay');
-        if (sb && ov) { sb.classList.toggle('-translate-x-full'); ov.classList.toggle('hidden'); }
+        if (sb && ov) { sb.classList.toggle('mobile-open'); ov.classList.toggle('show'); }
     }
-    function notify(msg) { alert(msg); }
+    function toggleEvent(btn) {
+        btn.classList.toggle('open');
+        btn.nextElementSibling.classList.toggle('open');
+    }
+    function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
 </script>
 
 </body>

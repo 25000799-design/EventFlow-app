@@ -1,101 +1,108 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments :: head('Timeline')}"></head>
-<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
 
-<!-- Sidebar -->
-<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
-<div th:replace="~{layout :: overlay}"></div>
 <div th:replace="~{layout :: mobilebar}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
 
-<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+<div class="page">
 
     <!-- ============ HEADER ============ -->
-    <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">
-                    <a th:href="@{/events/{id}(id=${event.id})}" class="hover:text-coffee" th:text="${event.name}">Event</a>
-                    · Timeline
-                </p>
-                <h1 class="font-serif text-3xl text-coffee">Event Gantt Chart</h1>
-                <p class="text-sm text-charcoal/70 mt-2">
-                    Auto-generated from each division's tasks — bars run from start date to deadline.
-                </p>
-            </div>
-            <a th:href="@{/events/{id}(id=${event.id})}"
-               class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2.5 text-sm font-medium transition text-center">
-                ← Back to Event Dashboard
-            </a>
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" th:href="@{/}">My Events</a> <span>›</span>
+                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> Timeline
+            </p>
+            <h1 class="page-title">Event Timeline</h1>
+            <p class="page-sub">
+                Auto-generated from division tasks · <span th:text="${#lists.size(bars)}">0</span> tasks ·
+                <span th:text="${#temporals.format(minDate, 'd MMM')}">from</span> →
+                <span th:text="${#temporals.format(maxDate, 'd MMM yyyy')}">to</span>
+            </p>
         </div>
-        <p class="text-xs text-taupe mt-4"
-           th:text="'Window: ' + ${#temporals.format(minDate, 'dd MMM yyyy')} + ' → ' + ${#temporals.format(maxDate, 'dd MMM yyyy')}">window</p>
-    </header>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" th:href="@{/events/{id}/calendar(id=${event.id})}">▦ Calendar</a>
+            <a class="btn btn-gold" th:href="@{/events/{id}(id=${event.id})}">◈ Overview</a>
+        </div>
+    </div>
+
+    <!-- ============ DIVISION FILTERS ============ -->
+    <div class="view-bar">
+        <div class="filter-bar">
+            <a class="filter-btn" th:classappend="${division == null} ? 'active' : ''"
+               th:href="@{/events/{id}/gantt(id=${event.id})}">All Divisions</a>
+            <a th:each="g : ${allGroups}" class="filter-btn"
+               th:classappend="${division != null and division == g.id} ? 'active' : ''"
+               th:href="@{/events/{id}/gantt(id=${event.id}, division=${g.id})}"
+               th:text="${g.name}">Division</a>
+        </div>
+        <div class="legend">
+            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> High / Overdue</span>
+            <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+            <span class="key"><span class="swatch" style="background:var(--beige);box-shadow:inset 0 0 0 1px var(--taupe-light)"></span> Completed</span>
+        </div>
+    </div>
 
     <!-- ============ GANTT CHART ============ -->
-    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm overflow-hidden" th:if="${!bars.isEmpty()}">
-
-        <!-- Axis labels -->
-        <div class="flex border-b border-beige">
-            <div class="w-48 shrink-0 px-4 py-3 text-[11px] uppercase tracking-wider text-taupe font-medium">Division · Task</div>
-            <div class="relative flex-1 h-10">
-                <div class="absolute inset-y-0 left-0 right-0">
-                    <span th:each="d, dStat : ${dayTicks}"
-                          th:with="pos=${dStat.index * 100.0 / (dayTicks.size() > 1 ? dayTicks.size() - 1 : 1)}"
-                          th:style="'position:absolute;left:' + (${pos} > 96 ? 96 : ${pos}) + '%'"
-                          class="top-1/2 -translate-y-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-taupe"
-                          th:text="${#temporals.format(d, 'dd MMM')}">tick</span>
+    <div class="gantt-shell" th:if="${!bars.isEmpty()}">
+        <div class="gantt-scroll">
+            <!-- header row: sticky label + month cells -->
+            <div class="gantt-row gantt-head">
+                <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
+                <div class="month-cells">
+                    <div th:each="m : ${monthCells}" class="month-cell"
+                         th:style="'position:absolute;top:9px;left:' + ${m.leftPct} + '%;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E'"
+                         th:text="${m.label}">Month</div>
                 </div>
             </div>
-        </div>
 
-        <!-- Rows grouped by division -->
-        <div class="border-b border-beige/50" th:each="g : ${groups}">
-            <div class="bg-cream/70 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-coffee"
-                 th:text="${g.name}">Division</div>
-
-            <div th:each="b : ${bars}" th:if="${b.task.group.id == g.id}"
-                 class="flex items-center border-t border-beige/40 hover:bg-cream/40 transition">
-                <div class="w-48 shrink-0 px-4 py-2.5 min-w-0">
-                    <a th:href="@{/groups/{gid}(gid=${g.id})}" class="block">
-                        <p class="text-xs font-medium truncate text-charcoal"
-                           th:classappend="${b.task.status.name() == 'DONE'} ? 'line-through text-taupe'"
-                           th:text="${b.task.title}">task</p>
-                        <p class="text-[10px] text-taupe mt-0.5"
-                           th:text="${#temporals.format(b.start, 'dd MMM')} + ' → ' + ${#temporals.format(b.end, 'dd MMM')}">dates</p>
-                    </a>
+            <th:block th:each="g : ${groups}">
+                <div class="gantt-row gantt-division-head">
+                    <div class="gantt-label">
+                        <span th:text="${g.name}">Division</span>
+                        <span class="g-dates" style="margin-left:auto"
+                              th:text="${groupTaskCounts != null and groupTaskCounts[g.id] != null} ? ${groupTaskCounts[g.id]} + ' tasks' : '0 tasks'">0 tasks</span>
+                    </div>
+                    <div class="gantt-track"></div>
                 </div>
-                <div class="relative flex-1 h-12 border-l border-beige/40">
-                    <!-- Today marker -->
-                    <div th:if="${todayPct >= 0 and todayPct <= 100}"
-                         class="absolute top-0 bottom-0 w-px bg-gold z-10"
-                         th:style="'left:' + ${todayPct} + '%'"></div>
-                    <!-- Bar -->
-                    <div class="absolute top-1/2 -translate-y-1/2 h-5 rounded-full shadow-sm z-20"
-                         th:classappend="${b.task.status.name() == 'DONE'} ? 'bg-coffee/60' : (${b.task.overdue} ? 'bg-maroon' : (${b.task.priority.name() == 'HIGH'} ? 'bg-maroon/80' : (${b.task.priority.name() == 'MEDIUM'} ? 'bg-gold' : 'bg-taupe')))"
-                         th:style="'left:' + ${b.leftPct} + '%;width:' + ${b.widthPct} + '%'"
-                         th:title="${b.task.title}"></div>
+                <div class="gantt-row" th:each="b : ${bars}" th:if="${b.task.group.id == g.id}">
+                    <div class="gantt-label">
+                        <span class="g-name" th:text="${b.task.title}">task</span>
+                        <span class="g-dates"
+                              th:text="${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM')}">dates</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div th:each="m : ${monthCells}" class="g-gridline" th:style="'left:' + ${m.leftPct} + '%'"></div>
+                        <!-- today marker -->
+                        <div th:if="${todayPct >= 0 and todayPct <= 100}" class="g-today" th:style="'left:' + ${todayPct} + '%'"></div>
+                        <!-- bar -->
+                        <a th:href="@{/groups/{gid}(gid=${g.id})}"
+                           class="g-bar"
+                           th:classappend="${b.task.status.name() == 'DONE'} ? 'completed' : (${b.task.overdue} ? 'overdue' : (${b.task.priority.name() == 'HIGH'} ? 'high' : (${b.task.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
+                           th:style="'left:' + ${b.leftPct} + '%;width:' + ${b.widthPct} + '%'"
+                           th:title="${b.task.title} + ' · ' + ${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM yyyy')} + (${b.task.assignee != null} ? ' · ' + ${b.task.assignee.name} : '')"></a>
+                    </div>
                 </div>
-            </div>
+            </th:block>
         </div>
-
-        <!-- Legend -->
-        <div class="flex flex-wrap gap-x-6 gap-y-2 px-4 py-3 border-t border-beige text-[11px] text-charcoal/70 bg-cream/50">
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-maroon inline-block"></span> Overdue / High</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-gold inline-block"></span> Medium</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-taupe inline-block"></span> Low</span>
-            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-coffee/60 inline-block"></span> Completed</span>
-            <span class="flex items-center gap-1.5"><span class="w-px h-3 bg-gold inline-block"></span> Today</span>
-        </div>
-    </section>
+    </div>
 
     <!-- Empty state -->
-    <section th:if="${bars.isEmpty()}" class="bg-ivory border border-beige rounded-xl3 p-16 text-center">
-        <p class="font-serif text-2xl text-coffee mb-2">No dated tasks yet</p>
-        <p class="text-sm text-taupe">Add tasks with deadlines to a division and the timeline will appear here automatically.</p>
-    </section>
+    <div th:if="${bars.isEmpty()}" class="card empty">
+        <div class="empty-icon">▤</div>
+        <b>No dated tasks in this view</b>
+        <span>Add tasks with start dates and deadlines, or enable another division above.</span>
+    </div>
 
-</main>
+    <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
+        Tip: task names stay pinned as you scroll horizontally, and the date header remains visible while browsing long timelines. Hover any bar for details; click it to open its division.
+    </p>
+</div>
 
 <div th:replace="~{layout :: toast}"></div>
 <script th:replace="~{layout :: toastScript}"></script>

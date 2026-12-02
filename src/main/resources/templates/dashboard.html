@@ -1,191 +1,250 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head th:replace="~{fragments :: head('Dashboard')}"></head>
-<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+<head th:replace="~{fragments :: head(${currentEvent.name})}"></head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
 
-<!-- Sidebar -->
-<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
-<div th:replace="~{layout :: overlay}"></div>
 <div th:replace="~{layout :: mobilebar}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
 
-<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+<div class="page">
 
-    <!-- ============ EVENT HEADER ============ -->
-    <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div class="min-w-0">
-                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">
-                    <a th:href="@{/}" class="hover:text-coffee">My Events</a> · Event Overview
-                </p>
-                <h1 class="font-serif text-3xl md:text-4xl text-coffee" th:text="${currentEvent.name}">Event</h1>
-                <div class="mt-4 space-y-1.5 text-sm text-charcoal/80">
-                    <p th:if="${currentEvent.venue != null}" class="flex items-center gap-2">
-                        <span class="text-gold">📍</span><span th:text="${currentEvent.venue}">Venue</span>
-                    </p>
-                    <p th:if="${currentEvent.eventDate != null}" class="flex items-center gap-2">
-                        <span class="text-gold">🗓</span>
-                        <span th:text="${#temporals.format(currentEvent.eventDate, 'EEEE, dd MMMM yyyy')}">Date</span>
-                    </p>
-                    <p class="text-charcoal/70 max-w-2xl" th:if="${currentEvent.description != null}" th:text="${currentEvent.description}">desc</p>
-                </div>
-                <details class="mt-5">
-                    <summary class="inline-flex items-center gap-1 text-xs font-medium text-coffee hover:text-gold cursor-pointer">✎ Edit event details</summary>
-                    <form th:action="@{/events/{id}/edit(id=${currentEvent.id})}" method="post"
-                          class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
-                        <input name="name" required th:value="${currentEvent.name}" placeholder="Event name"
-                               class="rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
-                        <input name="eventDate" type="date" th:if="${currentEvent.eventDate != null}"
-                               th:value="${#temporals.format(currentEvent.eventDate, 'yyyy-MM-dd')}"
-                               class="rounded-lg border border-beige px-3 py-2 text-sm">
-                        <input name="eventDate" type="date" th:if="${currentEvent.eventDate == null}"
-                               class="rounded-lg border border-beige px-3 py-2 text-sm">
-                        <input name="venue" th:value="${currentEvent.venue}" placeholder="Venue"
-                               class="rounded-lg border border-beige px-3 py-2 text-sm">
-                        <textarea name="description" rows="2" th:text="${currentEvent.description}" placeholder="Description"
-                                  class="sm:col-span-2 rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
-                        <div class="sm:col-span-2 flex gap-3">
-                            <button class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2 text-sm font-medium transition">Save Changes</button>
-                            <form th:action="@{/events/{id}/delete(id=${currentEvent.id})}" method="post"
-                                  th:attr="onsubmit='return confirm(\'Delete this event with all groups, tasks and files?\');'">
-                                <button class="rounded-lg bg-maroon hover:bg-maroon/80 text-ivory px-5 py-2 text-sm font-medium transition">Delete Event</button>
-                            </form>
-                        </div>
-                    </form>
-                </details>
-            </div>
-
-            <!-- Countdown & timeline -->
-            <div class="flex flex-col gap-4">
-                <div th:if="${countdown != null}" class="bg-chocolate text-ivory rounded-xl3 px-8 py-6 text-center shadow-md min-w-[220px]">
-                    <p class="text-[10px] uppercase tracking-[0.3em] text-taupe">Countdown</p>
-                    <p class="font-serif text-2xl mt-2 text-gold" th:text="${countdown}">--</p>
-                    <p class="text-[11px] text-beige/60 mt-1">until the big day</p>
-                </div>
-                <a th:href="@{/events/{id}/gantt(id=${currentEvent.id})}"
-                   class="text-center rounded-xl3 bg-gold/90 hover:bg-gold text-chocolate px-6 py-3 text-sm font-semibold transition shadow-sm">
-                    ▤ View Timeline (Gantt)
-                </a>
-            </div>
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow"><a class="crumb" th:href="@{/}">My Events</a> <span>›</span> Event Overview</p>
+            <h1 class="page-title" th:text="${currentEvent.name}">Event</h1>
         </div>
-
-        <!-- Overall progress -->
-        <div class="mt-7">
-            <div class="flex justify-between text-xs text-taupe mb-1.5">
-                <span class="uppercase tracking-wider">Overall Progress</span>
-                <span th:text="${doneCount} + ' of ' + ${totalCount} + ' tasks complete'">0/0</span>
-            </div>
-            <div class="h-2.5 bg-beige rounded-full overflow-hidden">
-                <div class="h-full bg-gold rounded-full transition-all duration-500"
-                     th:style="'width:' + (${totalCount} > 0 ? ${doneCount * 100 / totalCount} : 0) + '%'"></div>
-            </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" th:href="@{/events/{id}/calendar(id=${currentEvent.id})}">▦ Calendar</a>
+            <a class="btn btn-gold" th:href="@{/events/{id}/gantt(id=${currentEvent.id})}">▤ Timeline</a>
         </div>
-    </header>
+    </div>
 
-    <!-- ============ STATS ============ -->
-    <section class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div th:replace="~{layout :: statCard('Total Tasks', ${totalCount}, 'text-charcoal')}"></div>
-        <div th:replace="~{layout :: statCard('Completed', ${doneCount}, 'text-coffee')}"></div>
-        <div th:replace="~{layout :: statCard('In Progress', ${inProgressCount}, 'text-coffee')}"></div>
-        <div th:replace="~{layout :: statCard('To Do', ${todoCount}, 'text-charcoal')}"></div>
-        <div th:replace="~{layout :: statCard('Overdue', ${overdueCount}, 'text-maroon')}"></div>
-    </section>
+    <!-- ============ HERO ============ -->
+    <div class="dash-hero">
+        <div class="hero-card">
+            <div style="display:flex;align-items:center;gap:10px">
+                <div th:replace="~{layout :: statusPill(${eventStatusStr})}"></div>
+            </div>
+            <h1 class="hero-title" th:text="${currentEvent.name}">Event</h1>
+            <div class="hero-meta">
+                <span th:if="${currentEvent.eventDate != null}">🗓 <span th:text="${#temporals.format(currentEvent.eventDate, 'EEEE, d MMMM yyyy')}">date</span></span>
+                <span th:if="${currentEvent.venue != null}">📍 <span th:text="${currentEvent.venue}">venue</span></span>
+                <span>👥 <span th:text="${memberCount} + ' team members'">0</span></span>
+            </div>
+            <p class="hero-desc" th:if="${currentEvent.description != null}" th:text="${currentEvent.description}">desc</p>
 
-    <!-- ============ REMINDERS ============ -->
-    <section th:if="${!reminders.isEmpty()}" class="bg-ivory border border-beige rounded-xl3 shadow-sm overflow-hidden">
-        <h2 class="font-serif text-xl text-coffee px-7 pt-6 pb-3">Upcoming &amp; Overdue Reminders</h2>
-        <div class="divide-y divide-beige/70">
-            <a th:each="r : ${reminders}"
-               th:href="@{/groups/{gid}(gid=${r.task.group.id})}"
-               th:classappend="${r.overdue} ? 'bg-maroon/5' : ''"
-               class="flex items-center justify-between px-7 py-3.5 hover:bg-cream/60 transition group">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span th:if="${r.overdue}" class="text-[10px] font-bold uppercase tracking-wider bg-maroon text-ivory rounded-full px-2 py-0.5">Overdue</span>
-                    <span th:unless="${r.overdue}" class="text-[10px] font-bold uppercase tracking-wider bg-gold/20 text-coffee rounded-full px-2 py-0.5">Due Soon</span>
-                    <span class="text-sm truncate" th:text="${r.task.title}">Task</span>
+            <div style="margin-top:20px;position:relative">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--taupe);margin-bottom:7px">
+                    <span style="text-transform:uppercase;letter-spacing:0.12em;font-weight:600">Overall Progress</span>
+                    <span><b style="color:var(--coffee)" th:text="${doneCount}">0</b> of <span th:text="${totalCount}">0</span> tasks · <span th:text="${completionPct}">0</span>%</span>
                 </div>
-                <div class="flex items-center gap-4 text-xs shrink-0">
-                    <span class="text-taupe" th:if="${r.task.assignee != null}" th:text="${r.task.assignee.name}">member</span>
-                    <span class="font-semibold" th:classappend="${r.overdue} ? 'text-maroon' : 'text-coffee'"
-                          th:text="${#temporals.format(r.due, 'dd MMM · HH:mm')}">due</span>
-                    <span class="text-gold opacity-0 group-hover:opacity-100 transition">→</span>
-                </div>
-            </a>
-        </div>
-    </section>
+                <div class="progress" style="height:9px"><div class="progress-fill" th:style="'width:' + ${completionPct} + '%'"></div></div>
+            </div>
 
-    <!-- ============ IMPORTANT TASKS ============ -->
-    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm overflow-hidden">
-        <h2 class="font-serif text-xl text-coffee px-7 pt-6 pb-3">Important Tasks</h2>
-        <div class="divide-y divide-beige/70">
-            <div th:each="t : ${importantTasks}"
-                 th:classappend="${t.priority.name() == 'HIGH'} ? 'border-l-4 border-l-maroon' : (${t.priority.name() == 'MEDIUM'} ? 'border-l-4 border-l-gold' : 'border-l-4 border-l-taupe/50')"
-                 class="flex items-center justify-between px-7 py-3.5">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="min-w-0">
-                        <p class="text-sm font-medium truncate" th:text="${t.title}">Task</p>
-                        <p class="text-xs text-taupe" th:text="${t.group.name} + (${t.assignee != null} ? ' · ' + ${t.assignee.name} : '')">group</p>
+            <!-- edit / delete (existing functionality) -->
+            <details style="margin-top:16px;position:relative">
+                <summary class="btn btn-ghost btn-sm" style="display:inline-flex">✎ Edit Details</summary>
+                <form th:action="@{/events/{id}/edit(id=${currentEvent.id})}" method="post"
+                      class="card card-pad" style="position:absolute;left:0;margin-top:10px;z-index:60;width:min(560px,90vw);display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <div class="field"><label>Name</label><input name="name" required th:value="${currentEvent.name}"></div>
+                    <div class="field"><label>Date</label><input name="eventDate" type="date" th:value="${currentEvent.eventDate != null} ? ${#temporals.format(currentEvent.eventDate, 'yyyy-MM-dd')} : ''"></div>
+                    <div class="field"><label>Venue</label><input name="venue" th:value="${currentEvent.venue}"></div>
+                    <div class="field"><label> </label><span></span></div>
+                    <div class="field" style="grid-column:span 2"><label>Description</label><textarea name="description" rows="2" th:text="${currentEvent.description}"></textarea></div>
+                    <div style="display:flex;gap:10px;grid-column:span 2">
+                        <button class="btn btn-primary">Save Changes</button>
+                        <button type="submit" formaction="@{/events/{id}/delete(id=${currentEvent.id})}" formmethod="post"
+                                class="btn btn-danger" onclick="return confirm('Delete this event with all groups, tasks and files?')">🗑 Delete Event</button>
                     </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <div th:replace="~{layout :: priorityBadge(${t.priority})}"></div>
-                    <div th:replace="~{layout :: deadlineBadge(${t})}"></div>
-                </div>
-            </div>
-            <p th:if="${importantTasks.isEmpty()}" class="px-7 py-6 text-sm text-taupe text-center">Nothing urgent — beautifully on track.</p>
-        </div>
-    </section>
-
-    <!-- ============ GROUPS ============ -->
-    <section>
-        <div class="flex items-center justify-between mb-5">
-            <h2 class="font-serif text-2xl text-coffee">Group Divisions</h2>
-            <details class="relative">
-                <summary class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-4 py-2 text-sm font-medium transition cursor-pointer">+ Add Group</summary>
-                <form th:action="@{/events/{id}/groups(id=${currentEvent.id})}" method="post"
-                      class="absolute right-0 mt-2 z-40 w-72 bg-ivory border border-beige rounded-xl2 shadow-xl p-4 space-y-2">
-                    <input name="name" required placeholder="Group name (e.g. Sponsorship)"
-                           class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
-                    <textarea name="description" rows="2" placeholder="Description (optional)"
-                              class="w-full rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
-                    <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Create Group</button>
                 </form>
             </details>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            <a th:each="gs : ${groupStats}" th:href="@{/groups/{id}(id=${gs.group.id})}"
-               class="bg-ivory border border-beige rounded-xl3 shadow-sm p-6 hover:shadow-md hover:border-gold/50 transition block">
-                <div class="flex items-start justify-between">
-                    <div>
-                        <h3 class="font-serif text-lg text-coffee" th:text="${gs.group.name}">Group</h3>
-                        <p class="text-xs text-taupe mt-0.5"
-                           th:text="${gs.group.leader != null} ? 'Led by ' + ${gs.group.leader.name} : 'No leader assigned'">leader</p>
-                    </div>
-                    <span class="text-gold text-lg">❧</span>
-                </div>
-                <div class="flex gap-6 mt-4 text-xs text-charcoal/70">
-                    <span><span class="font-semibold text-charcoal" th:text="${gs.members}">0</span> members</span>
-                    <span><span class="font-semibold text-charcoal" th:text="${gs.tasks}">0</span> tasks</span>
-                    <span><span class="font-semibold text-coffee" th:text="${gs.done}">0</span> done</span>
-                </div>
-                <div class="mt-4">
-                    <div class="h-1.5 bg-beige rounded-full overflow-hidden">
-                        <div class="h-full bg-gold rounded-full" th:style="'width:' + ${gs.pct} + '%'"></div>
-                    </div>
-                    <p class="text-[11px] text-taupe mt-1.5" th:text="${gs.pct} + '% complete'">0%</p>
-                </div>
-            </a>
-            <p th:if="${groupStats.isEmpty()}" class="text-sm text-taupe">No groups yet.</p>
+        <div class="countdown-card">
+            <p class="cd-label">Countdown</p>
+            <div th:if="${daysToGo >= 0}" class="cd-days">
+                <span th:text="${daysToGo}">--</span><span class="unit"> days</span>
+            </div>
+            <div th:if="${daysToGo < 0}" class="cd-days" style="font-size:30px">Event day<br>has passed</div>
+            <p class="cd-rest" th:if="${currentEvent.eventDate != null}"
+               th:text="${#temporals.format(currentEvent.eventDate, 'EEEE d MMMM')} + ' · ' + ${currentEvent.venue}">date</p>
+            <div class="cd-actions">
+                <a class="btn btn-gold btn-sm" style="flex:1" th:href="@{/events/{id}/gantt(id=${currentEvent.id})}">▤ View Timeline</a>
+            </div>
         </div>
-    </section>
+    </div>
 
-</main>
+    <!-- ============ STATS ============ -->
+    <div class="stat-grid" style="margin-bottom:22px">
+        <div class="stat"><p class="stat-label">Total Tasks</p><p class="stat-value" th:text="${totalCount}">0</p></div>
+        <div class="stat accent-success"><p class="stat-label">Completed</p><p class="stat-value" th:text="${doneCount}">0</p></div>
+        <div class="stat accent-gold"><p class="stat-label">In Progress</p><p class="stat-value" th:text="${inProgressCount}">0</p></div>
+        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value" th:text="${todoCount}">0</p></div>
+        <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value" th:text="${overdueCount}">0</p></div>
+    </div>
 
-<!-- Empty state -->
-<main class="max-w-6xl mx-auto px-6 py-24 text-center" th:if="${#lists.isEmpty(events)}">
-    <p class="font-serif text-4xl text-coffee mb-3">EventFlow</p>
-    <p class="text-taupe"><a th:href="@{/}" class="underline hover:text-coffee">Go back</a> and create your first event.</p>
-</main>
+    <!-- ============ MAIN GRID ============ -->
+    <div class="dash-grid">
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <!-- Important tasks -->
+            <div class="card" th:if="${!importantTasks.isEmpty()}">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Important Tasks</h2>
+                        <p class="card-sub">Ranked by urgency and priority — <span th:text="${overdueCount}">0</span> overdue</p>
+                    </div>
+                    <a class="btn btn-ghost btn-sm" th:href="@{/events/{id}/calendar(id=${currentEvent.id}, view='list')}">View all</a>
+                </div>
+                <div style="margin-top:12px">
+                    <a th:each="t : ${importantTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
+                       class="deadline-item" style="text-decoration:none;color:inherit">
+                        <div class="deadline-date" th:classappend="${t.overdue} ? 'alert' : ''">
+                            <b th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'd')}">1</b>
+                            <b th:if="${t.dueDateTime == null}">–</b>
+                            <span th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'MMM')}">Jan</span>
+                        </div>
+                        <div class="deadline-info">
+                            <div class="deadline-title" th:text="${t.title}">task</div>
+                            <div class="deadline-meta" th:text="${t.group.name} + ' · ' + (${t.assignee != null} ? ${t.assignee.name} : 'Unassigned')">meta</div>
+                        </div>
+                        <div th:replace="~{layout :: deadlinePill(${t})}"></div>
+                        <div th:replace="~{layout :: priorityChip(${t.priority})}"></div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Group divisions -->
+            <div class="card card-pad">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+                    <div>
+                        <h2 class="card-title">Group Divisions</h2>
+                        <p class="card-sub"><span th:text="${#lists.size(groups)}">0</span> divisions · <span th:text="${memberCount}">0</span> members</p>
+                    </div>
+                    <!-- add group (existing functionality) -->
+                    <details class="relative">
+                        <summary class="btn btn-primary btn-sm">＋ Add Group</summary>
+                        <form th:action="@{/events/{id}/groups(id=${currentEvent.id})}" method="post"
+                              class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:60;width:300px">
+                            <div class="field"><label>Group name</label>
+                                <input name="name" required placeholder="e.g. Sponsorship"></div>
+                            <div class="field"><label>Description</label>
+                                <textarea name="description" rows="2" placeholder="Description (optional)"></textarea></div>
+                            <button class="btn btn-primary" style="width:100%">Create Group</button>
+                        </form>
+                    </details>
+                </div>
+                <div class="group-grid">
+                    <a th:each="gs : ${groupStats}" th:href="@{/groups/{id}(id=${gs.group.id})}"
+                       class="card card-hover group-card">
+                        <div class="group-card-top">
+                            <div>
+                                <h3 class="group-name" th:text="${gs.group.name}">Group</h3>
+                                <p class="group-leader" th:text="${gs.group.leader != null} ? '★ ' + ${gs.group.leader.name} : 'No leader assigned'">leader</p>
+                            </div>
+                            <span style="color:var(--gold);font-size:15px">❧</span>
+                        </div>
+                        <div class="group-members" th:if="${!gs.group.members.isEmpty()}">
+                            <span th:each="m, mStat : ${gs.group.members}" class="avatar"
+                                  th:classappend="'c' + (${mStat.index} % 5 + 1)"
+                                  th:title="${m.name}"
+                                  th:text="${#strings.length(m.name) >= 2} ? ${#strings.toUpperCase(m.name.substring(0,2))} : ${#strings.toUpperCase(m.name)}">NN</span>
+                        </div>
+                        <div>
+                            <div class="progress"><div class="progress-fill" th:style="'width:' + ${gs.pct} + '%'"></div></div>
+                            <p style="font-size:10.5px;color:var(--taupe);margin-top:6px"
+                               th:text="${gs.tasks} + ' tasks · ' + ${gs.done} + ' done · ' + ${gs.pct} + '%'">0 tasks</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="empty" th:if="${groups.isEmpty()}" style="padding:24px">
+                    <b>No groups yet</b><span>Add your first division above.</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <!-- Upcoming deadlines widget -->
+            <div class="card" style="overflow:hidden" th:if="${!upcomingTasks.isEmpty()}">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Upcoming Deadlines</h2>
+                        <p class="card-sub">Soonest first</p>
+                    </div>
+                </div>
+                <div>
+                    <a th:each="t : ${upcomingTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
+                       class="deadline-item" style="text-decoration:none;color:inherit">
+                        <div class="deadline-date" th:classappend="${t.overdue} ? 'alert' : ''">
+                            <b th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'd')}">1</b>
+                            <b th:if="${t.dueDateTime == null}">–</b>
+                            <span th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'MMM')}">Jan</span>
+                        </div>
+                        <div class="deadline-info">
+                            <div class="deadline-title" th:text="${t.title}">task</div>
+                            <div class="deadline-meta" th:text="${t.group.name} + ' · ' + (${t.assignee != null} ? ${t.assignee.name} : 'Unassigned')">meta</div>
+                        </div>
+                        <div th:replace="~{layout :: deadlinePill(${t})}"></div>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Overdue highlight -->
+            <div class="card" style="overflow:hidden;border-color:rgba(113,60,70,0.3)" th:if="${!overdueTasks.isEmpty()}">
+                <div class="card-head" style="padding-bottom:10px">
+                    <div>
+                        <h2 class="card-title" style="color:var(--maroon)">⚠ Overdue Attention</h2>
+                        <p class="card-sub"><span th:text="${overdueCount}">0</span> task(s) past deadline</p>
+                    </div>
+                </div>
+                <div>
+                    <a th:each="t : ${overdueTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
+                       class="deadline-item" style="text-decoration:none;color:inherit;background:var(--maroon-soft)">
+                        <div class="deadline-date alert">
+                            <b th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'd')}">1</b>
+                            <b th:if="${t.dueDateTime == null}">–</b>
+                            <span th:if="${t.dueDateTime != null}" th:text="${#temporals.format(t.dueDateTime, 'MMM')}">Jan</span>
+                        </div>
+                        <div class="deadline-info">
+                            <div class="deadline-title" style="color:var(--maroon)" th:text="${t.title}">task</div>
+                            <div class="deadline-meta" th:text="${t.group.name} + ' · ' + (${t.assignee != null} ? ${t.assignee.name} : 'Unassigned') + (${t.dueDateTime != null} ? ' · due ' + ${#temporals.format(t.dueDateTime, 'd MMM')} : '')">meta</div>
+                        </div>
+                        <span class="pill pill-overdue">Overdue</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Reminders summary (existing feature, restyled) -->
+            <div class="card" style="overflow:hidden" th:if="${!upcomingTasks.isEmpty()}">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Recent Activity</h2>
+                        <p class="card-sub">Latest status changes across divisions</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="activity-item" th:each="t, tStat : ${importantTasks}" th:if="${tStat.index < 5}">
+                        <div class="activity-icon"
+                             th:classappend="${t.status.name() == 'DONE'} ? 'created' : 'updated'">
+                            <span th:text="${t.status.name() == 'DONE'} ? '✓' : '✎'">✎</span>
+                        </div>
+                        <div>
+                            <div class="activity-text">
+                                <b th:text="${t.assignee != null} ? ${t.assignee.name} : 'Unassigned'">member</b>
+                                is working on <b th:text="${t.title}">task</b>
+                                <span th:if="${t.dueDateTime != null}"> · due <span th:text="${#temporals.format(t.dueDateTime, 'd MMM HH:mm')}">date</span></span>
+                            </div>
+                            <div class="activity-time" th:text="${t.group.name}">group</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div th:replace="~{layout :: toast}"></div>
 <script th:replace="~{layout :: toastScript}"></script>

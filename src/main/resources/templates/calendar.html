@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Calendar')}"></head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
+
+<div th:replace="~{layout :: mobilebar}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
+
+<div class="page">
+
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" th:href="@{/}">My Events</a> <span>›</span>
+                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> Calendar
+            </p>
+            <h1 class="page-title">Division Calendar</h1>
+            <p class="page-sub">Every division's deadlines in one view — click any task to jump to its division.</p>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" th:href="@{/events/{id}/gantt(id=${event.id})}">▤ Timeline</a>
+            <a class="btn btn-ghost" th:href="@{/events/{id}(id=${event.id})}">◈ Overview</a>
+        </div>
+    </div>
+
+    <!-- ============ VIEW BAR ============ -->
+    <div class="view-bar">
+        <div class="cal-nav">
+            <a class="nav-circle" th:href="@{/events/{id}/calendar(id=${event.id}, view=${view}, month=${view == 'week'} ? ${#temporals.format(weekStart.minusDays(7), 'yyyy-MM-dd')} : ${#temporals.format(calMonth.minusMonths(1), 'yyyy-MM')})}"
+               th:if="${view != 'list'}">←</a>
+            <span class="cal-month-label" th:if="${view == 'week'}"
+                  th:text="${#temporals.format(weekStart, 'd MMM')} + ' – ' + ${#temporals.format(weekEnd, 'd MMM yyyy')}">week</span>
+            <span class="cal-month-label" th:if="${view != 'week'}"
+                  th:text="${view == 'list'} ? 'All deadlines' : ${#temporals.format(calMonth.atDay(1), 'MMMM yyyy')}">Month</span>
+            <a class="nav-circle" th:if="${view != 'list'}"
+               th:href="@{/events/{id}/calendar(id=${event.id}, view=${view}, month=${view == 'week'} ? ${#temporals.format(weekStart.plusDays(7), 'yyyy-MM-dd')} : ${#temporals.format(calMonth.plusMonths(1), 'yyyy-MM')})}">→</a>
+            <a class="btn btn-ghost btn-sm" th:href="@{/events/{id}/calendar(id=${event.id}, view=${view})}" style="margin-left:6px">Today</a>
+        </div>
+        <div class="seg-view">
+            <a class="filter-btn" th:classappend="${view == 'month'} ? 'active' : ''"
+               th:href="@{/events/{id}/calendar(id=${event.id}, view='month', month=${calMonth != null} ? ${#temporals.format(calMonth, 'yyyy-MM')} : '')}">Month</a>
+            <a class="filter-btn" th:classappend="${view == 'week'} ? 'active' : ''"
+               th:href="@{/events/{id}/calendar(id=${event.id}, view='week', month=${#temporals.format(weekStart, 'yyyy-MM-dd')})}">Week</a>
+            <a class="filter-btn" th:classappend="${view == 'list'} ? 'active' : ''"
+               th:href="@{/events/{id}/calendar(id=${event.id}, view='list')}">List</a>
+        </div>
+    </div>
+
+    <!-- ============ MONTH VIEW ============ -->
+    <div th:if="${view == 'month'}" class="cal-grid">
+        <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div>
+        <div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+        <div th:each="d : ${calendarDays}" class="cal-cell"
+             th:classappend="${d.date == null} ? 'blank' : (${d.date == today} ? 'today' : '')">
+            <div th:if="${d.date != null}">
+                <span class="cal-num" th:text="${d.date.dayOfMonth}">1</span>
+                <a th:each="t : ${d.dueTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
+                   class="cal-event"
+                   th:title="${t.title} + ' — ' + ${t.group.name} + ' — ' + ${#temporals.format(t.dueDateTime, 'd MMM HH:mm')}"
+                   th:classappend="${t.status.name() == 'DONE'} ? 'done' : (${t.overdue} ? 'overdue' : (${t.priority.name() == 'HIGH'} ? 'high' : (${t.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
+                   th:text="${t.title}">task</a>
+                <span th:if="${d.dueTasks.size()} > 2" style="font-size:9.5px;color:var(--taupe);padding:2px 6px;display:block"
+                      th:text="'+' + (${d.dueTasks.size()} - 2) + ' more'">+1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ WEEK VIEW ============ -->
+    <div th:if="${view == 'week'}" class="week-grid">
+        <div></div>
+        <div th:each="d : ${weekDays}" class="week-head" th:classappend="${d.date == today} ? 'today' : ''">
+            <b th:text="${d.date.dayOfMonth}">1</b><span th:text="${#temporals.format(d.date, 'EEE')}">Mon</span>
+        </div>
+        <div class="week-time"><br>Tasks</div>
+        <div th:each="d : ${weekDays}" class="week-col" th:classappend="${d.date == today} ? 'today' : ''">
+            <a th:each="t : ${d.dueTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
+               class="cal-event"
+               th:title="${t.title} + ' — ' + ${t.group.name}"
+               th:classappend="${t.status.name() == 'DONE'} ? 'done' : (${t.overdue} ? 'overdue' : (${t.priority.name() == 'HIGH'} ? 'high' : (${t.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
+               th:text="${#temporals.format(t.dueDateTime, 'HH:mm')} + ' ' + ${t.title}">task</a>
+            <span th:if="${d.dueTasks.isEmpty()}" style="font-size:10.5px;color:var(--taupe-light);padding:6px">—</span>
+        </div>
+    </div>
+
+    <!-- ============ LIST VIEW ============ -->
+    <div th:if="${view == 'list'}" class="card" style="overflow:hidden">
+        <a th:each="t : ${listTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}" class="list-row" style="text-decoration:none;color:inherit">
+            <div class="list-date">
+                <span th:text="${#temporals.format(t.dueDateTime, 'd MMM')}">date</span>
+                <span th:text="${#temporals.format(t.dueDateTime, 'EEEE')}">day</span>
+            </div>
+            <div class="list-title">
+                <span th:text="${t.title}">task</span>
+                <span class="task-meta" th:text="${t.group.name} + ' · ' + (${t.assignee != null} ? ${t.assignee.name} : 'Unassigned')">meta</span>
+            </div>
+            <div><div th:replace="~{layout :: statusChip(${t.status})}"></div></div>
+            <div class="hide-md"><div th:replace="~{layout :: priorityChip(${t.priority})}"></div></div>
+            <div class="hide-md">
+                <span class="pill pill-overdue" th:if="${t.overdue}">Overdue</span>
+            </div>
+            <div><span class="avatar" th:classappend="'c' + (${t.id} % 5 + 1)"
+                       th:text="${t.assignee != null and #strings.length(t.assignee.name) >= 2} ? ${#strings.toUpperCase(t.assignee.name.substring(0,2))} : '—'"
+                       th:title="${t.assignee != null} ? ${t.assignee.name} : 'Unassigned'">NN</span></div>
+        </a>
+        <div class="empty" th:if="${listTasks.isEmpty()}">
+            <div class="empty-icon">▦</div><b>No dated tasks yet</b><span>Add tasks with deadlines to see them here.</span>
+        </div>
+    </div>
+
+    <div class="legend" style="margin-top:16px">
+        <span class="key"><span class="swatch" style="background:var(--maroon)"></span> Overdue / High</span>
+        <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+        <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+        <span class="key"><span class="swatch" style="background:var(--success)"></span> Completed</span>
+        <span class="key"><span class="swatch" style="background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)"></span> Today</span>
+    </div>
+</div>
+
+<div th:replace="~{layout :: toast}"></div>
+<script th:replace="~{layout :: toastScript}"></script>
+<script th:replace="~{layout :: sidebarScript}"></script>
+</body>
+</html>

@@ -1,90 +1,120 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments :: head('My Events')}"></head>
-<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
 
-<!-- Sidebar -->
-<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
-<div th:replace="~{layout :: overlay}"></div>
 <div th:replace="~{layout :: mobilebar}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
 
-<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+<div class="page">
 
     <!-- ============ PAGE HEADER ============ -->
-    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="page-head">
         <div>
-            <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">Atelier of Events</p>
-            <h1 class="font-serif text-4xl text-coffee">My Events</h1>
-            <p class="text-sm text-charcoal/70 mt-2">Choose an event to open its dashboard, groups and timeline.</p>
+            <p class="eyebrow">Atelier of Events</p>
+            <h1 class="page-title">My Events</h1>
+            <p class="page-sub">Your portfolio at a glance — open an event to dive into its divisions, timeline and deadlines.</p>
         </div>
-        <details class="relative">
-            <summary class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2.5 text-sm font-medium transition cursor-pointer">＋ New Event</summary>
+        <details class="relative" id="newEventToggle">
+            <summary class="btn btn-gold">＋ New Event</summary>
             <form th:action="@{/events}" method="post"
-                  class="absolute right-0 mt-2 z-40 w-80 bg-ivory border border-beige rounded-xl2 shadow-xl p-4 space-y-2">
-                <input name="name" required placeholder="Event name"
-                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
-                <input name="eventDate" type="date"
-                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
-                <input name="venue" placeholder="Venue"
-                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
-                <textarea name="description" rows="2" placeholder="Description"
-                          class="w-full rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
-                <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Create Event</button>
+                  class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:60;width:320px">
+                <div class="field"><label>Event name</label>
+                    <input name="name" required placeholder="e.g. Annual Gala 2028"></div>
+                <div class="field"><label>Date</label><input name="eventDate" type="date"></div>
+                <div class="field"><label>Venue</label><input name="venue" placeholder="Venue"></div>
+                <div class="field"><label>Description</label><textarea name="description" rows="2" placeholder="Description"></textarea></div>
+                <button class="btn btn-primary" style="width:100%">Create Event</button>
             </form>
         </details>
-    </header>
+    </div>
+
+    <!-- ============ SUMMARY BAND ============ -->
+    <div class="summary-band" th:if="${!cards.isEmpty()}">
+        <div class="band-stat"><b th:text="${#lists.size(cards)}">0</b><span>Events</span></div>
+        <div class="band-stat"><b th:text="${totalTasks}">0</b><span>Total Tasks</span></div>
+        <div class="band-stat"><b th:text="${totalDone}">0</b><span>Completed</span></div>
+        <div class="band-stat"><b th:text="${totalOverdue}">0</b><span>Overdue</span></div>
+        <div class="band-cta"><button class="btn btn-gold" onclick="document.getElementById('newEventToggle').open = true">＋ New Event</button></div>
+    </div>
+
+    <!-- ============ FILTERS ============ -->
+    <div class="view-bar" th:if="${!cards.isEmpty()}">
+        <div class="filter-bar" id="filterBar">
+            <button class="filter-btn active" data-filter="all">All Events <span class="count" th:text="${#lists.size(cards)}">0</span></button>
+            <button class="filter-btn" data-filter="live">Live <span class="count" th:text="${#lists.size(cards.?[status == 'live'])}">0</span></button>
+            <button class="filter-btn" data-filter="upcoming">Upcoming <span class="count" th:text="${#lists.size(cards.?[status == 'upcoming'])}">0</span></button>
+            <button class="filter-btn" data-filter="completed">Completed <span class="count" th:text="${#lists.size(cards.?[status == 'completed'])}">0</span></button>
+        </div>
+        <span class="legend">
+            <span class="key"><span class="ev-dot live"></span> Live</span>
+            <span class="key"><span class="ev-dot upcoming"></span> Planned</span>
+            <span class="key"><span class="ev-dot done"></span> Completed</span>
+        </span>
+    </div>
 
     <!-- ============ EVENT CARDS ============ -->
-    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div class="events-grid" id="eventsGrid">
         <a th:each="c : ${cards}" th:href="@{/events/{id}(id=${c.event.id})}"
-           class="bg-ivory border border-beige rounded-xl3 shadow-sm p-6 hover:shadow-md hover:border-gold/50 transition block">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <h2 class="font-serif text-xl text-coffee truncate" th:text="${c.event.name}">Event</h2>
-                    <p class="text-xs text-taupe mt-1"
-                       th:text="${c.event.eventDate != null} ? ${#temporals.format(c.event.eventDate, 'EEEE, dd MMM yyyy')} : 'Date to be announced'">date</p>
+           class="card card-hover event-card" th:attr="data-status=${c.status}">
+            <div class="accent-strip" th:classappend="${c.status}"></div>
+            <div class="event-card-body">
+                <div class="event-card-top">
+                    <div style="min-width:0">
+                        <h2 class="event-card-title" th:text="${c.event.name}">Event</h2>
+                        <div class="event-card-meta">
+                            <span th:if="${c.event.eventDate != null}">🗓 <span th:text="${#temporals.format(c.event.eventDate, 'EEE, dd MMM yyyy')}">date</span></span>
+                            <span th:if="${c.event.eventDate == null}">🗓 Date to be announced</span>
+                            <span th:if="${c.event.venue != null}">📍 <span th:text="${c.event.venue}">venue</span></span>
+                        </div>
+                    </div>
+                    <div th:replace="~{layout :: statusPill(${c.status})}"></div>
                 </div>
-                <span class="text-gold text-lg shrink-0">❧</span>
-            </div>
+                <p class="event-card-desc" th:if="${c.event.description != null}" th:text="${c.event.description}">desc</p>
 
-            <p class="text-xs text-charcoal/70 mt-3 flex items-center gap-1.5"
-               th:if="${c.event.venue != null}">
-                <span class="text-gold">📍</span><span class="truncate" th:text="${c.event.venue}">venue</span>
-            </p>
-            <p class="text-xs text-charcoal/70 mt-1.5" th:if="${c.event.description != null}">
-                <span class="line-clamp-2" th:text="${c.event.description}">desc</span>
-            </p>
-
-            <div class="flex flex-wrap gap-4 mt-4 text-xs text-charcoal/70">
-                <span><span class="font-semibold text-charcoal" th:text="${c.tasks}">0</span> tasks</span>
-                <span><span class="font-semibold text-coffee" th:text="${c.done}">0</span> done</span>
-                <span><span class="font-semibold text-charcoal" th:text="${c.members}">0</span> members</span>
-                <span th:if="${c.overdue > 0}"><span class="font-semibold text-maroon" th:text="${c.overdue}">0</span> overdue</span>
-            </div>
-
-            <div class="mt-4">
-                <div class="h-1.5 bg-beige rounded-full overflow-hidden">
-                    <div class="h-full bg-gold rounded-full" th:style="'width:' + ${c.pct} + '%'"></div>
+                <div class="event-stats-row">
+                    <div class="mini-stat"><b th:text="${c.tasks}">0</b><span>Tasks</span></div>
+                    <div class="mini-stat"><b th:text="${c.done}">0</b><span>Done</span></div>
+                    <div class="mini-stat" th:classappend="${c.overdue > 0} ? 'alert'"><b th:text="${c.overdue}">0</b><span>Overdue</span></div>
                 </div>
-                <div class="flex justify-between items-center mt-2">
-                    <p class="text-[11px] text-taupe" th:text="${c.pct} + '% complete'">0%</p>
-                    <p class="text-[11px] text-coffee font-medium" th:if="${c.countdown != null}"
-                       th:text="${c.countdown}">countdown</p>
+
+                <div>
+                    <div class="progress"><div class="progress-fill" th:style="'width:' + ${c.pct} + '%'"></div></div>
+                    <div class="event-card-foot" style="margin-top:9px">
+                        <span style="font-size:11px;color:var(--taupe)"
+                              th:text="${c.pct} + '% complete · ' + ${c.members} + ' members · ' + ${c.divisions} + ' divisions'">0%</span>
+                        <span th:if="${c.status == 'completed'}" style="font-size:11.5px;color:var(--success);font-weight:600">✓ Wrapped up</span>
+                        <span th:if="${c.status != 'completed' and c.daysToGo >= 0}" class="countdown-inline">⏳ <span th:text="${c.daysToGo} + ' days to go'">--</span></span>
+                        <span th:if="${c.status != 'completed' and c.daysToGo < 0 and c.event.eventDate != null}"
+                              style="font-size:11.5px;color:var(--taupe);font-weight:600">Event day has passed</span>
+                    </div>
                 </div>
             </div>
         </a>
-    </section>
-
-    <!-- Empty state -->
-    <div th:if="${cards.isEmpty()}" class="bg-ivory border border-beige rounded-xl3 p-16 text-center">
-        <p class="font-serif text-3xl text-coffee mb-3">No events yet</p>
-        <p class="text-sm text-taupe">Create your first event with the button above to begin planning.</p>
     </div>
 
-</main>
+    <!-- Empty state -->
+    <div th:if="${cards.isEmpty()}" class="card empty">
+        <div class="empty-icon">❧</div><b>No events yet</b><span>Create your first event with the button above to begin planning.</span>
+    </div>
+</div>
 
 <div th:replace="~{layout :: toast}"></div>
 <script th:replace="~{layout :: toastScript}"></script>
 <script th:replace="~{layout :: sidebarScript}"></script>
+<script>
+    // client-side filtering of rendered cards by status
+    document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const f = btn.dataset.filter;
+            document.querySelectorAll('#eventsGrid .event-card').forEach(card => {
+                card.style.display = (f === 'all' || card.dataset.status === f) ? '' : 'none';
+            });
+        });
+    });
+</script>
 </body>
 </html>
