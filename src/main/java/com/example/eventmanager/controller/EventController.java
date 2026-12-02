@@ -493,13 +493,7 @@ public class EventController {
         Event e = new Event(name.trim(), eventDate, description);
         e.setVenue(venue);
         eventRepo.save(e);
-        for (String def : new String[]{"Logistics", "Publicity", "Catering"}) {
-            GroupDivision g = new GroupDivision();
-            g.setName(def);
-            g.setEvent(e);
-            groupRepo.save(g);
-        }
-        flash(ra, "Event '" + name + "' created with default groups.");
+        flash(ra, "Event '" + name + "' created. Add divisions to start planning.");
         return "redirect:/events/" + e.getId();
     }
 
