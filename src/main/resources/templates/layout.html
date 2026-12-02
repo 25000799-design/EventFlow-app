@@ -135,6 +135,30 @@
     }
     function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
 
+    // ---- only one popover/edit form open at a time ----
+    // opening any <details> closes all other open ones on the page,
+    // so edit boxes never stack over each other or cover other buttons
+    document.addEventListener('toggle', (e) => {
+        if (!e.target.open) return;
+        document.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true);
+
+    // ---- centered modal dialogs ----
+    function openModal(id) {
+        closeModal();
+        const m = document.getElementById(id);
+        if (m) { m.classList.add('show'); document.body.style.overflow = 'hidden'; }
+    }
+    function closeModal() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
+        document.body.style.overflow = '';
+    }
+    // close on backdrop click and Escape
+    document.addEventListener('click', (e) => {
+        if (e.target.classList && e.target.classList.contains('modal-backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
     // ---- scroll preservation across form POSTs ----
     // every form submit stores the current scroll position; on page load,
     // if the previous page was the same URL, restore it so the user

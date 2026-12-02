@@ -126,7 +126,8 @@
 
         <!-- ============ TASK LIST ============ -->
         <div class="task-list">
-            <div th:each="t : ${tasks}" class="task-card"
+            <th:block th:each="t : ${tasks}">
+            <div class="task-card"
                  th:classappend="(${t.priority.name() == 'HIGH'} ? 'p-high' : (${t.priority.name() == 'MEDIUM'} ? 'p-medium' : 'p-low')) + (${t.status.name() == 'DONE'} ? ' done' : '')"
                  th:attr="data-done=${t.status.name() == 'DONE'}">
                 <!-- status toggle (existing) -->
@@ -155,14 +156,29 @@
                           th:title="${t.assignee != null} ? ${t.assignee.name} : 'Unassigned'"
                           th:text="${t.assignee != null and #strings.length(t.assignee.name) >= 2} ? ${#strings.toUpperCase(t.assignee.name.substring(0,2))} : '—'">NN</span>
 
-                    <!-- edit (existing form, restyled as collapsible) -->
-                    <details class="relative">
-                        <summary class="btn btn-ghost btn-sm" style="padding:5px 9px">✎</summary>
-                        <form th:action="@{/tasks/{id}/update(id=${t.id})}" method="post"
-                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(420px,86vw)">
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            th:onclick="'openModal(\'task-modal-' + ${t.id} + '\')'">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form th:action="@{/tasks/{id}/delete(id=${t.id})}" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" th:id="'task-modal-' + ${t.id}" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title" th:text="${t.title}">Task</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form th:action="@{/tasks/{id}/update(id=${t.id})}" method="post">
                             <div class="field"><label>Task title</label>
                                 <input name="title" required th:value="${t.title}"></div>
-                            <div class="field"><label>Description</label>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
                                 <input name="description" th:value="${t.description}"></div>
                             <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
                                 <div class="field"><label>Assignee</label>
@@ -195,16 +211,12 @@
                             </div>
                             <div class="field" style="margin-top:10px"><label>Attachment</label>
                                 <input name="attachmentName" th:value="${t.attachmentName}" placeholder="Attachment (optional)"></div>
-                            <button class="btn btn-primary" style="width:100%;margin-top:14px">Save Task</button>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
                         </form>
-                    </details>
-
-                    <!-- delete (existing) -->
-                    <form th:action="@{/tasks/{id}/delete(id=${t.id})}" method="post" onsubmit="return confirm('Delete this task?');">
-                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
-                    </form>
+                    </div>
                 </div>
             </div>
+            </th:block>
             <div class="empty" th:if="${tasks.isEmpty()}">
                 <div class="empty-icon">✓</div><b>No tasks match this view</b><span>Try a different filter.</span>
             </div>
