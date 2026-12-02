@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Dashboard · EventFlow Redesign</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+    <div id="dashContent"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    const ev = EVENTS.find(e => e.id == (qs('event') || 1)) || EVENTS[0];
+    const s = eventStats(ev);
+    const p = pct(ev);
+    const days = countdownDays(ev);
+
+    // upcoming + overdue tasks (not done), soonest first
+    const upcoming = ev.tasks
+        .filter(t => t.status !== 'done')
+        .sort((a, b) => a.due - b.due);
+    const deadlineWidget = upcoming.slice(0, 6);
+
+    const important = ev.tasks
+        .filter(t => t.status !== 'done')
+        .sort((a, b) => (b.due < TODAY) - (a.due < TODAY) || { high: 0, medium: 1, low: 2 }[a.priority] - { high: 0, medium: 1, low: 2 }[b.priority] || a.due - b.due)
+        .slice(0, 5);
+
+    document.getElementById('dashContent').innerHTML = `
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow"><a class="crumb" href="index.html">My Events</a> <span>›</span> Event Overview</p>
+            <h1 class="page-title">${ev.name}</h1>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" href="calendar.html?event=${ev.id}">▦ Calendar</a>
+            <a class="btn btn-gold" href="gantt.html?event=${ev.id}">▤ Timeline</a>
+        </div>
+    </div>
+
+    <!-- ============ HERO ============ -->
+    <div class="dash-hero">
+        <div class="hero-card">
+            <div style="display:flex;align-items:center;gap:10px">
+                ${ev.status === 'live' ? '<span class="pill pill-live">Live</span>' : ev.status === 'upcoming' ? '<span class="pill pill-upcoming">Upcoming</span>' : '<span class="pill pill-done">Completed</span>'}
+            </div>
+            <h1 class="hero-title">${ev.name}</h1>
+            <div class="hero-meta">
+                <span>🗓 ${fmt(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                <span>📍 ${ev.venue}</span>
+                <span>👥 ${s.members} team members</span>
+            </div>
+            <p class="hero-desc">${ev.description}</p>
+            <div style="margin-top:20px;position:relative">
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--taupe);margin-bottom:7px">
+                    <span style="text-transform:uppercase;letter-spacing:0.12em;font-weight:600">Overall Progress</span>
+                    <span><b style="color:var(--coffee)">${s.done}</b> of ${s.total} tasks · ${p}%</span>
+                </div>
+                <div class="progress" style="height:9px"><div class="progress-fill" style="width:${p}%"></div></div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:8px;position:relative">
+                <button class="btn btn-ghost btn-sm" onclick="toast('✎ Edit event details (prototype)')">✎ Edit Details</button>
+                <button class="btn btn-danger btn-sm" onclick="toast('🗑 Delete event (prototype)')">🗑 Delete</button>
+            </div>
+        </div>
+
+        <div class="countdown-card">
+            <p class="cd-label">Countdown</p>
+            <div class="cd-days">${days}<span class="unit"> days</span></div>
+            <p class="cd-rest">${fmt(ev.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${ev.venue}</p>
+            <div class="cd-actions">
+                <a class="btn btn-gold btn-sm" style="flex:1" href="gantt.html?event=${ev.id}">▤ View Timeline</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ STATS ============ -->
+    <div class="stat-grid" style="margin-bottom:22px">
+        <div class="stat"><p class="stat-label">Total Tasks</p><p class="stat-value">${s.total}</p></div>
+        <div class="stat accent-success"><p class="stat-label">Completed</p><p class="stat-value">${s.done}</p></div>
+        <div class="stat accent-gold"><p class="stat-label">In Progress</p><p class="stat-value">${s.inprog}</p></div>
+        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value">${s.todo}</p></div>
+        <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value">${s.overdue}</p></div>
+    </div>
+
+    <!-- ============ MAIN GRID ============ -->
+    <div class="dash-grid">
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <!-- Important tasks -->
+            <div class="card">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Important Tasks</h2>
+                        <p class="card-sub">Ranked by urgency and priority — ${important.filter(t => t.due < TODAY).length} overdue</p>
+                    </div>
+                    <a href="calendar.html?event=${ev.id}" class="btn btn-ghost btn-sm">View all</a>
+                </div>
+                <div style="margin-top:12px">
+                    ${important.map(t => taskRow(t)).join('')}
+                </div>
+            </div>
+
+            <!-- Group divisions -->
+            <div class="card" style="padding:24px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                    <div>
+                        <h2 class="card-title">Group Divisions</h2>
+                        <p class="card-sub">${ev.groups.length} divisions · ${s.members} members</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="toast('＋ Add group (prototype)')">＋ Add Group</button>
+                </div>
+                <div class="group-grid">
+                    ${ev.groups.map(g => {
+                        const gt = ev.tasks.filter(t => t.group === g.name);
+                        const gd = gt.filter(t => t.status === 'done').length;
+                        const gp = gt.length ? Math.round(gd * 100 / gt.length) : 0;
+                        return `
+                        <a class="card card-hover group-card" style="border:1px solid var(--beige)" href="group.html?event=${ev.id}&group=${g.id}">
+                            <div class="group-card-top">
+                                <div>
+                                    <h3 class="group-name">${g.name}</h3>
+                                    <p class="group-leader">★ ${g.leader}</p>
+                                </div>
+                                <span style="color:var(--gold);font-size:15px">❧</span>
+                            </div>
+                            <div class="group-members">
+                                ${g.members.map(m => `<span class="avatar ${g.members.indexOf(m) % 2 ? 'c2' : 'c1'}">${m}</span>`).join('')}
+                            </div>
+                            <div>
+                                <div class="progress"><div class="progress-fill" style="width:${gp}%"></div></div>
+                                <p style="font-size:10.5px;color:var(--taupe);margin-top:6px">${gt.length} tasks · ${gd} done · ${gp}%</p>
+                            </div>
+                        </a>`;
+                    }).join('')}
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <!-- Deadlines widget -->
+            <div class="card" style="overflow:hidden">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Upcoming Deadlines</h2>
+                        <p class="card-sub">Next 30 days</p>
+                    </div>
+                </div>
+                <div>
+                    ${deadlineWidget.map(t => {
+                        const overdue = t.due < TODAY;
+                        return `
+                        <div class="deadline-item" onclick="openTaskModal(${t.id}, ${ev.id})" style="cursor:pointer">
+                            <div class="deadline-date ${overdue ? 'alert' : ''}">
+                                <b>${t.due.getDate()}</b><span>${fmt(t.due, { month: 'short' })}</span>
+                            </div>
+                            <div class="deadline-info">
+                                <div class="deadline-title">${t.title}</div>
+                                <div class="deadline-meta">${t.group} · ${t.assignee}</div>
+                            </div>
+                            ${overdue ? '<span class="pill pill-overdue">Overdue</span>' : `<span class="chip chip-${t.priority === 'high' ? 'high' : t.priority === 'medium' ? 'medium' : 'low'}">${t.priority}</span>`}
+                        </div>`;
+                    }).join('') || '<div class="empty"><b>Nothing due soon</b><span>Beautifully on track.</span></div>'}
+                </div>
+            </div>
+
+            <!-- Overdue highlight -->
+            ${s.overdue ? `
+            <div class="card" style="overflow:hidden;border-color:rgba(113,60,70,0.3)">
+                <div class="card-head" style="padding-bottom:10px">
+                    <div>
+                        <h2 class="card-title" style="color:var(--maroon)">⚠ Overdue Attention</h2>
+                        <p class="card-sub">${s.overdue} task${s.overdue > 1 ? 's' : ''} past deadline</p>
+                    </div>
+                </div>
+                ${ev.tasks.filter(t => t.status !== 'done' && t.due < TODAY).map(t => `
+                    <div class="deadline-item" onclick="openTaskModal(${t.id}, ${ev.id})" style="cursor:pointer;background:var(--maroon-soft)">
+                        <div class="deadline-date alert"><b>${t.due.getDate()}</b><span>${fmt(t.due, { month: 'short' })}</span></div>
+                        <div class="deadline-info">
+                            <div class="deadline-title" style="color:var(--maroon)">${t.title}</div>
+                            <div class="deadline-meta">${t.group} · ${t.assignee} · due ${fmt(t.due, { day: 'numeric', month: 'short' })}</div>
+                        </div>
+                        <span class="pill pill-overdue">Overdue</span>
+                    </div>`).join('')}
+            </div>` : ''}
+
+            <!-- Activity -->
+            <div class="card" style="overflow:hidden">
+                <div class="card-head" style="padding-bottom:12px">
+                    <div>
+                        <h2 class="card-title">Recent Activity</h2>
+                        <p class="card-sub">Latest updates from your team</p>
+                    </div>
+                </div>
+                <div>
+                    ${ev.activity.map(a => `
+                    <div class="activity-item">
+                        <div class="activity-icon ${a.icon}">${a.icon === 'created' ? '＋' : a.icon === 'updated' ? '✎' : a.icon === 'deleted' ? '🗑' : '◈'}</div>
+                        <div>
+                            <div class="activity-text">${a.text}</div>
+                            <div class="activity-time">${a.time}</div>
+                        </div>
+                    </div>`).join('')}
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    function taskRow(t) {
+        const overdue = t.due < TODAY;
+        return `
+        <div class="deadline-item" onclick="openTaskModal(${t.id}, ${ev.id})" style="cursor:pointer">
+            <div class="deadline-date ${overdue ? 'alert' : ''}">
+                <b>${t.due.getDate()}</b><span>${fmt(t.due, { month: 'short' })}</span>
+            </div>
+            <div class="deadline-info">
+                <div class="deadline-title">${t.title}</div>
+                <div class="deadline-meta">${t.group} · ${t.assignee}</div>
+            </div>
+            ${deadlinePill(t)}
+            ${priorityChip(t.priority)}
+        </div>`;
+    }
+
+    shell('dashboard', ev.id, null);
+</script>
+</body>
+</html>

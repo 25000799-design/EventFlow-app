@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline · EventFlow Redesign</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+    <div id="ganttContent"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    const ev = EVENTS.find(e => e.id == (qs('event') || 1)) || EVENTS[0];
+    const showDiv = new Set(ev.groups.map(g => g.name));
+
+    // timeline bounds: earliest start → event date + 7, minimum span guard
+    const starts = ev.tasks.map(t => t.start.getTime());
+    const ends = ev.tasks.map(t => t.due.getTime()).concat([ev.date.getTime()]);
+    let min = new Date(Math.min(...starts));
+    let max = new Date(Math.max(...ends));
+    max.setDate(max.getDate() + 7);
+    if (max - min < 14 * 86400000) { min = new Date(max.getTime() - 14 * 86400000); }
+    const spanDays = Math.round((max - min) / 86400000);
+
+    function pctPos(date) { return Math.max(0, Math.min(100, (date - min) / (max - min) * 100)); }
+
+    function barClass(t) {
+        if (t.status === 'done') return 'completed';
+        if (t.due < TODAY) return 'overdue';
+        return t.priority;
+    }
+
+    function render() {
+        const tasks = ev.tasks.filter(t => showDiv.has(t.group));
+        const monthCells = buildMonths();
+
+        document.getElementById('ganttContent').innerHTML = `
+        <div class="page-head">
+            <div>
+                <p class="eyebrow">
+                    <a class="crumb" href="index.html">My Events</a> <span>›</span>
+                    <a class="crumb" href="dashboard.html?event=${ev.id}">${ev.name}</a> <span>›</span> Timeline
+                </p>
+                <h1 class="page-title">Event Timeline</h1>
+                <p class="page-sub">Auto-generated from division tasks · ${tasks.length} tasks · ${fmt(min, { day: 'numeric', month: 'short' })} → ${fmt(max, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+            </div>
+            <div style="display:flex;gap:10px">
+                <a class="btn btn-ghost" href="calendar.html?event=${ev.id}">▦ Calendar</a>
+                <a class="btn btn-gold" href="dashboard.html?event=${ev.id}">◈ Overview</a>
+            </div>
+        </div>
+
+        <!-- division filter -->
+        <div class="view-bar">
+            <div class="filter-bar">
+                <button class="filter-btn ${showDiv.size === ev.groups.length ? 'active' : ''}" onclick="toggleAll()">All Divisions</button>
+                ${ev.groups.map(g => `<button class="filter-btn ${showDiv.has(g.name) ? 'active' : ''}" onclick="toggleDiv('${g.name}')">${g.name}</button>`).join('')}
+            </div>
+            <div class="legend">
+                <span class="key"><span class="swatch" style="background:var(--maroon)"></span> High / Overdue</span>
+                <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+                <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+                <span class="key"><span class="swatch" style="background:var(--beige);box-shadow:inset 0 0 0 1px var(--taupe-light)"></span> Completed</span>
+            </div>
+        </div>
+
+        <div class="gantt-shell">
+            <div class="gantt-scroll">
+                <!-- header: sticky label column + months -->
+                <div class="gantt-row gantt-head">
+                    <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
+                    <div class="month-cells">
+                        ${monthCells.map(m => `<div class="month-cell" style="position:absolute;top:8px;left:${m.left}%">${m.label}</div>`).join('')}
+                    </div>
+                </div>
+
+                ${ev.groups.filter(g => showDiv.has(g.name)).map(g => {
+                    const gt = tasks.filter(t => t.group === g.name);
+                    if (!gt.length) return '';
+                    return `
+                    <div class="gantt-row gantt-division-head">
+                        <div class="gantt-label"><span>${g.name}</span><span style="margin-left:auto" class="g-dates">${gt.length} tasks</span></div>
+                        <div class="gantt-track"></div>
+                    </div>
+                    ${gt.map(t => barRow(t)).join('')}`;
+                }).join('')}
+
+                ${!tasks.length ? `<div class="empty" style="min-width:880px"><b>No tasks in the selected divisions</b><span>Enable a division filter above.</span></div>` : ''}
+            </div>
+        </div>
+
+        <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
+            Tip: task names stay pinned as you scroll horizontally, and the date header remains visible while browsing long timelines. Hover any bar for details.
+        </p>`;
+    }
+
+    function barRow(t) {
+        const left = pctPos(t.start);
+        const right = Math.max(pctPos(t.due), left + 1.5); // min bar width
+        const width = right - left;
+        const todayPos = (TODAY >= min && TODAY <= max) ? pctPos(TODAY) : null;
+        const overdue = t.status !== 'done' && t.due < TODAY;
+        return `
+        <div class="gantt-row">
+            <div class="gantt-label">
+                <span class="g-name ${t.status === 'done' ? 'done' : ''}" style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--taupe)' : ''}">${t.title}</span>
+                <span class="g-dates">${fmt(t.start, { day: 'numeric', month: 'short' })} → ${fmt(t.due, { day: 'numeric', month: 'short' })}</span>
+            </div>
+            <div class="gantt-track">
+                ${gridlines()}
+                ${todayPos !== null ? `<div class="g-today" style="left:${todayPos}%"></div>` : ''}
+                <div class="g-bar ${barClass(t)}"
+                     style="left:${left}%;width:${width}%"
+                     onmouseenter="showTip(event, ${t.id})"
+                     onmousemove="moveTip(event)"
+                     onmouseleave="hideTip()"
+                     onclick="openTaskModal(${t.id}, ${ev.id})"></div>
+            </div>
+        </div>`;
+    }
+
+    // shared gridline + today markers are per-row to keep alignment simple
+    function gridlines() {
+        let out = '';
+        for (let i = 1; i < 8; i++) out += `<div class="g-gridline" style="left:${i * 12.5}%"></div>`;
+        return out;
+    }
+
+    function buildMonths() {
+        const cells = [];
+        let cursor = new Date(min.getFullYear(), min.getMonth(), 1);
+        while (cursor <= max) {
+            const cellStart = new Date(Math.max(cursor, min));
+            const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+            const cellEnd = new Date(Math.min(next, max));
+            const width = (cellEnd - cellStart) / (max - min) * 100;
+            cells.push({ label: fmt(cursor, { month: 'long', year: 'numeric' }), left: pctPos(cellStart), width: width });
+            cursor = next;
+        }
+        return cells;
+    }
+
+    /* tooltips */
+    function showTip(e, taskId) {
+        const t = ev.tasks.find(x => x.id == taskId);
+        const tip = document.getElementById('gTip');
+        const overdue = t.status !== 'done' && t.due < TODAY;
+        tip.innerHTML = `<b>${t.title}</b>
+            <div class="tip-meta">${t.group} · ${t.assignee}<br>
+            ${fmt(t.start, { day: 'numeric', month: 'short' })} → ${fmt(t.due, { day: 'numeric', month: 'short', year: 'numeric' })}
+            ${overdue ? '<br><span style="color:#e5909a">⚠ Overdue</span>' : ''}</div>`;
+        tip.classList.add('show');
+        moveTip(e);
+    }
+    function moveTip(e) {
+        const tip = document.getElementById('gTip');
+        let x = e.clientX + 16, y = e.clientY + 14;
+        if (x + 270 > window.innerWidth) x = e.clientX - 280;
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    }
+    function hideTip() { document.getElementById('gTip').classList.remove('show'); }
+
+    /* filters */
+    function toggleDiv(name) {
+        if (showDiv.has(name)) { if (showDiv.size > 1) showDiv.delete(name); }
+        else showDiv.add(name);
+        render();
+    }
+    function toggleAll() {
+        if (showDiv.size === ev.groups.length) showDiv.clear(), showDiv.add(ev.groups[0].name);
+        else ev.groups.forEach(g => showDiv.add(g.name));
+        render();
+    }
+
+    render();
+    shell('gantt', ev.id, null);
+</script>
+</body>
+</html>

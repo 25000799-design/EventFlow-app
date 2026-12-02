@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('My Events')}"></head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+
+<!-- Sidebar -->
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: mobilebar}"></div>
+
+<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+
+    <!-- ============ PAGE HEADER ============ -->
+    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">Atelier of Events</p>
+            <h1 class="font-serif text-4xl text-coffee">My Events</h1>
+            <p class="text-sm text-charcoal/70 mt-2">Choose an event to open its dashboard, groups and timeline.</p>
+        </div>
+        <details class="relative">
+            <summary class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2.5 text-sm font-medium transition cursor-pointer">＋ New Event</summary>
+            <form th:action="@{/events}" method="post"
+                  class="absolute right-0 mt-2 z-40 w-80 bg-ivory border border-beige rounded-xl2 shadow-xl p-4 space-y-2">
+                <input name="name" required placeholder="Event name"
+                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
+                <input name="eventDate" type="date"
+                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                <input name="venue" placeholder="Venue"
+                       class="w-full rounded-lg border border-beige px-3 py-2 text-sm">
+                <textarea name="description" rows="2" placeholder="Description"
+                          class="w-full rounded-lg border border-beige px-3 py-2 text-sm"></textarea>
+                <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2 text-sm font-medium transition">Create Event</button>
+            </form>
+        </details>
+    </header>
+
+    <!-- ============ EVENT CARDS ============ -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <a th:each="c : ${cards}" th:href="@{/events/{id}(id=${c.event.id})}"
+           class="bg-ivory border border-beige rounded-xl3 shadow-sm p-6 hover:shadow-md hover:border-gold/50 transition block">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="font-serif text-xl text-coffee truncate" th:text="${c.event.name}">Event</h2>
+                    <p class="text-xs text-taupe mt-1"
+                       th:text="${c.event.eventDate != null} ? ${#temporals.format(c.event.eventDate, 'EEEE, dd MMM yyyy')} : 'Date to be announced'">date</p>
+                </div>
+                <span class="text-gold text-lg shrink-0">❧</span>
+            </div>
+
+            <p class="text-xs text-charcoal/70 mt-3 flex items-center gap-1.5"
+               th:if="${c.event.venue != null}">
+                <span class="text-gold">📍</span><span class="truncate" th:text="${c.event.venue}">venue</span>
+            </p>
+            <p class="text-xs text-charcoal/70 mt-1.5" th:if="${c.event.description != null}">
+                <span class="line-clamp-2" th:text="${c.event.description}">desc</span>
+            </p>
+
+            <div class="flex flex-wrap gap-4 mt-4 text-xs text-charcoal/70">
+                <span><span class="font-semibold text-charcoal" th:text="${c.tasks}">0</span> tasks</span>
+                <span><span class="font-semibold text-coffee" th:text="${c.done}">0</span> done</span>
+                <span><span class="font-semibold text-charcoal" th:text="${c.members}">0</span> members</span>
+                <span th:if="${c.overdue > 0}"><span class="font-semibold text-maroon" th:text="${c.overdue}">0</span> overdue</span>
+            </div>
+
+            <div class="mt-4">
+                <div class="h-1.5 bg-beige rounded-full overflow-hidden">
+                    <div class="h-full bg-gold rounded-full" th:style="'width:' + ${c.pct} + '%'"></div>
+                </div>
+                <div class="flex justify-between items-center mt-2">
+                    <p class="text-[11px] text-taupe" th:text="${c.pct} + '% complete'">0%</p>
+                    <p class="text-[11px] text-coffee font-medium" th:if="${c.countdown != null}"
+                       th:text="${c.countdown}">countdown</p>
+                </div>
+            </div>
+        </a>
+    </section>
+
+    <!-- Empty state -->
+    <div th:if="${cards.isEmpty()}" class="bg-ivory border border-beige rounded-xl3 p-16 text-center">
+        <p class="font-serif text-3xl text-coffee mb-3">No events yet</p>
+        <p class="text-sm text-taupe">Create your first event with the button above to begin planning.</p>
+    </div>
+
+</main>
+
+<div th:replace="~{layout :: toast}"></div>
+<script th:replace="~{layout :: toastScript}"></script>
+<script th:replace="~{layout :: sidebarScript}"></script>
+</body>
+</html>

@@ -64,18 +64,6 @@ public class EventController {
 
     // ---------- Helpers ----------
 
-    private Event resolveEvent(Long eventId) {
-        List<Event> all = eventRepo.findAll();
-        if (all.isEmpty()) return null;
-        if (eventId != null) {
-            return eventRepo.findById(eventId).orElse(all.get(0));
-        }
-        return all.stream()
-                .min(Comparator.comparing(Event::getEventDate,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
-                .orElse(all.get(0));
-    }
-
     private String countdown(Event event) {
         if (event.getEventDate() == null) return null;
         long totalMinutes = Duration.between(LocalDateTime.now(), event.getEventDate().atStartOfDay()).toMinutes();
@@ -90,21 +78,42 @@ public class EventController {
         ra.addFlashAttribute("toast", message);
     }
 
-    // ---------- Dashboard ----------
+    // ---------- Landing page: all events ----------
 
     @GetMapping("/")
-    public String dashboard(@RequestParam(required = false) Long eventId, Model model) {
+    public String eventsHome(Model model) {
         List<Event> events = eventRepo.findAll();
-        Event current = resolveEvent(eventId);
+        record EventCard(Event event, String countdown, long tasks, long done, long members, int pct, long overdue) {}
+        List<EventCard> cards = new ArrayList<>();
+        for (Event ev : events) {
+            List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(ev.getId());
+            long done = tasks.stream().filter(t -> t.getStatus() == Task.Status.DONE).count();
+            long overdue = tasks.stream().filter(Task::isOverdue).count();
+            long members = groupRepo.findByEventIdOrderByNameAsc(ev.getId()).stream()
+                    .mapToLong(g -> g.getMembers().size()).sum();
+            int pct = tasks.isEmpty() ? 0 : (int) (done * 100 / tasks.size());
+            cards.add(new EventCard(ev, countdown(ev), tasks.size(), done, members, pct, overdue));
+        }
         model.addAttribute("events", events);
-        model.addAttribute("activeEventId", current != null ? current.getId() : null);
+        model.addAttribute("cards", cards);
+        model.addAttribute("page", "events");
+        model.addAttribute("groupsByEvent", java.util.Map.<Long, List<GroupDivision>>of());
+        model.addAttribute("activeEventId", (Long) null);
+        model.addAttribute("activeGroupId", (Long) null);
+        return "events";
+    }
+
+    // ---------- Dashboard ----------
+
+    @GetMapping("/events/{id}")
+    public String dashboard(@PathVariable Long id, Model model) {
+        List<Event> events = eventRepo.findAll();
+        Event current = eventRepo.findById(id).orElse(null);
+        if (current == null) return "redirect:/";
+        model.addAttribute("events", events);
+        model.addAttribute("activeEventId", current.getId());
         model.addAttribute("activeGroupId", (Long) null);
         model.addAttribute("page", "dashboard");
-        if (current == null) {
-            model.addAttribute("groupsByEvent", java.util.Map.<Long, List<GroupDivision>>of());
-            return "dashboard";
-        }
-
         List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(current.getId());
 
         java.util.Map<Long, List<GroupDivision>> groupsByEvent = new java.util.LinkedHashMap<>();
@@ -167,12 +176,87 @@ public class EventController {
         return "dashboard";
     }
 
+    // ---------- Gantt chart ----------
+
+    @GetMapping("/events/{id}/gantt")
+    public String gantt(@PathVariable Long id, Model model) {
+        Event event = eventRepo.findById(id).orElse(null);
+        if (event == null) return "redirect:/";
+
+        List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(id);
+        List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(id);
+
+        // Timeline bounds: earliest task start (or event-typical window) to latest due (or event date)
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime min = tasks.stream()
+                .map(Task::chartStart)
+                .filter(java.util.Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(now.minusDays(14));
+        LocalDateTime max = tasks.stream()
+                .map(Task::getDueDateTime)
+                .filter(java.util.Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(event.getEventDate() != null ? event.getEventDate().atStartOfDay() : now.plusDays(14));
+        max = max.plusDays(1).withHour(0).withMinute(0);
+        if (!min.isBefore(max)) max = min.plusDays(7);
+        long totalMinutes = Duration.between(min, max).toMinutes();
+
+        record GanttTask(Task task, LocalDateTime start, LocalDateTime end, int leftPct, int widthPct) {}
+        List<GanttTask> bars = new ArrayList<>();
+        for (Task t : tasks) {
+            LocalDateTime start = t.chartStart();
+            LocalDateTime end = t.getDueDateTime();
+            if (start == null && end == null) continue;
+            if (start == null) start = min;
+            if (end == null) end = max;
+            if (end.isBefore(start)) {
+                LocalDateTime tmp = start;
+                start = end;
+                end = tmp;
+            }
+            long fromStart = Duration.between(min, start).toMinutes();
+            long len = Duration.between(start, end).toMinutes();
+            int left = totalMinutes <= 0 ? 0 : (int) Math.round(fromStart * 100.0 / totalMinutes);
+            int width = totalMinutes <= 0 ? 0 : Math.max(1, (int) Math.round(len * 100.0 / totalMinutes));
+            bars.add(new GanttTask(t, start, end, Math.max(0, Math.min(100, left)), Math.min(100, width)));
+        }
+
+        long dayCount = Math.max(1, Duration.between(min, max).toDays());
+        List<java.time.LocalDate> dayTicks = new ArrayList<>();
+        // ~12 evenly spaced date labels
+        int stepDays = (int) Math.max(1, Math.round(dayCount / 12.0));
+        for (java.time.LocalDate d = min.toLocalDate(); !d.isAfter(max.toLocalDate()); d = d.plusDays(stepDays)) {
+            dayTicks.add(d);
+        }
+        int todayPct = -1;
+        if (!now.isBefore(min) && !now.isAfter(max)) {
+            todayPct = (int) Math.round(Duration.between(min, now).toMinutes() * 100.0 / totalMinutes);
+        }
+
+        model.addAttribute("event", event);
+        model.addAttribute("events", eventRepo.findAll());
+        model.addAttribute("groupsByEvent", groupsByEventMap(eventRepo.findAll()));
+        model.addAttribute("activeEventId", event.getId());
+        model.addAttribute("activeGroupId", (Long) null);
+        model.addAttribute("page", "gantt");
+        model.addAttribute("groups", groups);
+        model.addAttribute("bars", bars);
+        model.addAttribute("minDate", min);
+        model.addAttribute("maxDate", max);
+        model.addAttribute("dayTicks", dayTicks);
+        model.addAttribute("todayPct", todayPct);
+        model.addAttribute("dtFmt", DT_FMT);
+        return "gantt";
+    }
+
     // ---------- Group dashboard ----------
 
     @GetMapping("/groups/{id}")
     public String groupDashboard(@PathVariable Long id,
                                  @RequestParam(defaultValue = "all") String filter,
                                  @RequestParam(defaultValue = "due") String sort,
+                                 @RequestParam(required = false) String month,
                                  Model model) {
         GroupDivision group = groupRepo.findById(id).orElse(null);
         if (group == null) return "redirect:/";
@@ -208,6 +292,28 @@ public class EventController {
         List<GroupFile> files = fileRepo.findByGroupIdOrderByUploadedAtDesc(group.getId());
         List<GroupFile> previews = files.stream().filter(GroupFile::isPreviewable).limit(3).toList();
 
+        // ---- Division calendar (month grid) ----
+        java.time.YearMonth calMonth;
+        try {
+            calMonth = (month == null || month.isBlank()) ? java.time.YearMonth.now()
+                    : java.time.YearMonth.parse(month);
+        } catch (Exception e) {
+            calMonth = java.time.YearMonth.now();
+        }
+        java.time.LocalDate firstOfMonth = calMonth.atDay(1);
+        int leadingBlanks = firstOfMonth.getDayOfWeek().getValue() % 7; // Sunday-first grid
+        record CalDay(java.time.LocalDate date, List<Task> dueTasks) {}
+        List<CalDay> calendarDays = new ArrayList<>();
+        for (int i = 0; i < leadingBlanks; i++) calendarDays.add(new CalDay(null, List.of()));
+        java.util.Map<java.time.LocalDate, List<Task>> byDate = new java.util.HashMap<>();
+        for (Task t : allTasks) {
+            if (t.getDueDateTime() == null) continue;
+            byDate.computeIfAbsent(t.getDueDateTime().toLocalDate(), k -> new ArrayList<>()).add(t);
+        }
+        for (java.time.LocalDate d = firstOfMonth; !d.isAfter(calMonth.atEndOfMonth()); d = d.plusDays(1)) {
+            calendarDays.add(new CalDay(d, byDate.getOrDefault(d, List.of())));
+        }
+
         model.addAttribute("group", group);
         model.addAttribute("event", event);
         model.addAttribute("events", eventRepo.findAll());
@@ -233,6 +339,9 @@ public class EventController {
         model.addAttribute("statuses", Task.Status.values());
         model.addAttribute("categories", fileCategories());
         model.addAttribute("dtFmt", DT_FMT);
+        model.addAttribute("calendarDays", calendarDays);
+        model.addAttribute("calMonth", calMonth);
+        model.addAttribute("today", java.time.LocalDate.now());
         return "group";
     }
 
@@ -259,7 +368,7 @@ public class EventController {
             groupRepo.save(g);
         }
         flash(ra, "Event '" + name + "' created with default groups.");
-        return "redirect:/?eventId=" + e.getId();
+        return "redirect:/events/" + e.getId();
     }
 
     @PostMapping("/events/{id}/edit")
@@ -278,7 +387,7 @@ public class EventController {
             eventRepo.save(e);
         });
         flash(ra, "Event updated.");
-        return "redirect:/?eventId=" + id;
+        return "redirect:/events/" + id;
     }
 
     @PostMapping("/events/{id}/delete")
@@ -310,7 +419,7 @@ public class EventController {
             groupRepo.save(g);
         });
         flash(ra, "Group '" + name + "' added.");
-        return "redirect:/?eventId=" + eventId;
+        return "redirect:/events/" + eventId;
     }
 
     @PostMapping("/groups/{id}/edit")
@@ -340,7 +449,7 @@ public class EventController {
             }
             groupRepo.delete(g);
             flash(ra, "Group '" + g.getName() + "' and its contents were deleted.");
-            return "redirect:/?eventId=" + eventId;
+            return "redirect:/events/" + eventId;
         }
         return "redirect:/";
     }
@@ -386,6 +495,8 @@ public class EventController {
                           @RequestParam(required = false) Long assigneeId,
                           @RequestParam Task.Priority priority,
                           @RequestParam(defaultValue = "TODO") Task.Status status,
+                          @RequestParam(required = false) String startDate,
+                          @RequestParam(required = false) String startTime,
                           @RequestParam(required = false) String dueDate,
                           @RequestParam(required = false) String dueTime,
                           @RequestParam(required = false) String attachmentName,
@@ -402,6 +513,7 @@ public class EventController {
         t.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
         t.setPriority(priority);
         t.setStatus(status);
+        t.setStartDateTime(parseDateTime(startDate, startTime, null));
         t.setDueDateTime(parseDateTime(dueDate, dueTime));
         t.setAttachmentName(attachmentName);
         t.setGroup(g);
@@ -417,6 +529,8 @@ public class EventController {
                              @RequestParam(required = false) Long assigneeId,
                              @RequestParam Task.Priority priority,
                              @RequestParam Task.Status status,
+                             @RequestParam(required = false) String startDate,
+                             @RequestParam(required = false) String startTime,
                              @RequestParam(required = false) String dueDate,
                              @RequestParam(required = false) String dueTime,
                              @RequestParam(required = false) String attachmentName,
@@ -427,6 +541,7 @@ public class EventController {
             t.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
             t.setPriority(priority);
             t.setStatus(status);
+            t.setStartDateTime(parseDateTime(startDate, startTime, null));
             t.setDueDateTime(parseDateTime(dueDate, dueTime));
             t.setAttachmentName(attachmentName);
             taskRepo.save(t);
@@ -595,8 +710,12 @@ public class EventController {
     // ---------- Misc ----------
 
     private LocalDateTime parseDateTime(String date, String time) {
+        return parseDateTime(date, time, "23:59");
+    }
+
+    private LocalDateTime parseDateTime(String date, String time, String defaultTime) {
         if (date == null || date.isBlank()) return null;
-        String t = (time == null || time.isBlank()) ? "23:59" : time;
+        String t = (time == null || time.isBlank()) ? defaultTime : time;
         try {
             return LocalDateTime.parse(date + "T" + t);
         } catch (Exception e) {

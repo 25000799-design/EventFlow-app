@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Group Division · EventFlow Redesign</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+    <div id="groupContent"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    const ev = EVENTS.find(e => e.id == (qs('event') || 1)) || EVENTS[0];
+    const group = ev.groups.find(g => g.id == (qs('group') || 1)) || ev.groups[0];
+    const tasks = ev.tasks.filter(t => t.group === group.name);
+    const s = {
+        total: tasks.length,
+        done: tasks.filter(t => t.status === 'done').length,
+        inprog: tasks.filter(t => t.status === 'inprogress').length,
+        todo: tasks.filter(t => t.status === 'todo').length,
+        overdue: tasks.filter(t => t.status !== 'done' && t.due < TODAY).length,
+    };
+    const p = s.total ? Math.round(s.done * 100 / s.total) : 0;
+
+    let currentFilter = 'all';
+    let currentSort = 'due';
+
+    function visibleTasks() {
+        let list = tasks.slice();
+        if (currentFilter !== 'all') list = list.filter(t =>
+            currentFilter === 'todo' ? t.status === 'todo'
+            : currentFilter === 'inprogress' ? t.status === 'inprogress'
+            : currentFilter === 'done' ? t.status === 'done'
+            : currentFilter === 'high' ? t.priority === 'high'
+            : currentFilter === 'overdue' ? (t.status !== 'done' && t.due < TODAY)
+            : true);
+        if (currentSort === 'priority') list.sort((a, b) => ({ high: 0, medium: 1, low: 2 })[a.priority] - ({ high: 0, medium: 1, low: 2 })[b.priority] || a.due - b.due);
+        else if (currentSort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
+        else list.sort((a, b) => a.due - b.due);
+        return list;
+    }
+
+    function taskCard(t) {
+        const overdue = t.status !== 'done' && t.due < TODAY;
+        return `
+        <div class="task-card p-${t.priority} ${t.status === 'done' ? 'done' : ''}">
+            <button class="task-check" title="Toggle Done" onclick="toast('✓ Status toggled (prototype)')">✓</button>
+            <div class="task-body" onclick="openTaskModal(${t.id}, ${ev.id})" style="cursor:pointer">
+                <div class="task-title">${t.title}</div>
+                <div class="task-tags">
+                    ${statusChip(t.status)}
+                    ${priorityChip(t.priority)}
+                    ${deadlinePill(t)}
+                    <span class="task-meta">📅 ${fmt(t.due, { day: 'numeric', month: 'short' })} · ${fmt(t.due, { weekday: 'short' })}</span>
+                </div>
+                ${t.desc ? `<p style="font-size:11.5px;color:var(--taupe);margin-top:6px">${t.desc}</p>` : ''}
+            </div>
+            <div class="task-side">
+                <div class="seg-status">
+                    <button class="${t.status === 'todo' ? 'on' : ''}" onclick="toast('→ To Do (prototype)')" title="To Do">○</button>
+                    <button class="${t.status === 'inprogress' ? 'on' : ''}" onclick="toast('→ In Progress (prototype)')" title="In Progress">◐</button>
+                    <button class="${t.status === 'done' ? 'on done' : ''}" onclick="toast('→ Done (prototype)')" title="Done">✓</button>
+                </div>
+                <span class="assignee ${t.color}" title="${t.assignee}">${t.init}</span>
+                <button class="btn-ghost btn-sm" style="padding:5px 9px" onclick="toast('✎ Edit task (prototype)')" title="Edit">✎</button>
+                <button class="btn-danger btn-sm" style="padding:5px 9px" onclick="toast('🗑 Task deleted (prototype)')" title="Delete">🗑</button>
+            </div>
+        </div>`;
+    }
+
+    document.getElementById('groupContent').innerHTML = `
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" href="index.html">My Events</a> <span>›</span>
+                <a class="crumb" href="dashboard.html?event=${ev.id}">${ev.name}</a> <span>›</span> Group Division
+            </p>
+            <h1 class="page-title">${group.name}</h1>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" href="calendar.html?event=${ev.id}">▦ Calendar</a>
+            <a class="btn btn-ghost" href="gantt.html?event=${ev.id}">▤ Timeline</a>
+        </div>
+    </div>
+
+    <!-- ============ GROUP HERO ============ -->
+    <div class="card card-pad" style="margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span class="pill pill-live">Division</span>
+                <span style="font-size:12px;color:var(--taupe)">★ Led by <b style="color:var(--coffee)">${group.leader}</b></span>
+            </div>
+            <div class="group-members" style="margin-top:14px">
+                ${group.members.map((m, i) => `<span class="avatar ${['c1','c2','c3','c4','c5'][i % 5]}">${m}</span>`).join('')}
+                <span style="font-size:11.5px;color:var(--taupe);margin-left:14px">${group.members.length} members</span>
+            </div>
+        </div>
+        <div style="text-align:center;min-width:160px">
+            <div style="font-family:'Playfair Display',serif;font-size:44px;font-weight:600;color:var(--coffee);line-height:1">${p}<span style="font-size:18px;color:var(--taupe)">%</span></div>
+            <div class="progress" style="margin:10px 0 4px"><div class="progress-fill" style="width:${p}%"></div></div>
+            <div style="font-size:10.5px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.1em">Completion</div>
+        </div>
+    </div>
+
+    <!-- ============ COMPACT STATS ============ -->
+    <div class="stat-grid" style="margin-bottom:20px">
+        <div class="stat"><p class="stat-label">Tasks</p><p class="stat-value">${s.total}</p></div>
+        <div class="stat accent-success"><p class="stat-label">Done</p><p class="stat-value">${s.done}</p></div>
+        <div class="stat accent-gold"><p class="stat-label">Active</p><p class="stat-value">${s.inprog}</p></div>
+        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value">${s.todo}</p></div>
+        <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value">${s.overdue}</p></div>
+    </div>
+
+    <!-- ============ TASKS ============ -->
+    <div class="card" style="padding:24px">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+            <div>
+                <h2 class="card-title">Tasks</h2>
+                <p class="card-sub" id="taskCount"></p>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <div class="filter-bar" id="taskFilters">
+                    ${['all|All', 'todo|To Do', 'inprogress|In Progress', 'done|Done', 'high|High Priority', 'overdue|Overdue']
+                        .map(x => { const [v, l] = x.split('|'); return `<button class="filter-btn ${v === 'all' ? 'active' : ''}" data-f="${v}">${l}</button>`; }).join('')}
+                </div>
+                <select id="sortSel" style="border:1px solid var(--beige);border-radius:8px;padding:7px 10px;background:var(--ivory);font-size:12px">
+                    <option value="due">Sort · Deadline</option>
+                    <option value="priority">Sort · Priority</option>
+                    <option value="title">Sort · Title</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Collapsible add-task -->
+        <div class="collapsible" id="addTask" style="margin-bottom:18px">
+            <button class="collapsible-head" onclick="toggleCollapsible('addTask')">
+                <span style="width:30px;height:30px;border-radius:8px;background:var(--gold-soft);color:#96773E;display:flex;align-items:center;justify-content:center;font-size:15px">＋</span>
+                <span style="font-weight:600;font-size:13.5px">Add a new task</span>
+                <span style="font-size:11px;color:var(--taupe)">Collapsible — keeps the page focused</span>
+                <span class="chev">▸</span>
+            </button>
+            <div class="collapsible-body">
+                <div class="collapsible-body-inner">
+                    <div class="form-grid">
+                        <div class="field" style="grid-column:span 2"><label>Task title</label><input placeholder="e.g. Confirm ballroom layout"></div>
+                        <div class="field"><label>Assignee</label><select><option>— Assign to —</option>${group.members.map(m => `<option>${m}</option>`).join('')}</select></div>
+                        <div class="field"><label>Priority</label><select><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+                        <div class="field"><label>Start date</label><input type="date"></div>
+                        <div class="field"><label>Start time</label><input type="time" value="09:00"></div>
+                        <div class="field"><label>Due date</label><input type="date"></div>
+                        <div class="field"><label>Due time</label><input type="time" value="17:00"></div>
+                        <div class="field" style="grid-column:span 4"><label>Description</label><textarea rows="2" placeholder="Optional details…"></textarea></div>
+                        <div class="field" style="grid-column:span 2"><label>Attachment</label><input placeholder="File name / link (optional)"></div>
+                        <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" style="width:100%" onclick="toast('✓ Task added (prototype)');">Add Task</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task list -->
+        <div class="task-list" id="taskList"></div>
+    </div>
+
+    <!-- ============ JOB SCOPE ============ -->
+    <div class="card" style="margin-top:20px;overflow:hidden">
+        <div class="card-head" style="padding-bottom:12px">
+            <div>
+                <h2 class="card-title">Job Scope & Responsibilities</h2>
+                <p class="card-sub">Charter for the ${group.name} division</p>
+            </div>
+        </div>
+        <div>
+            ${jobScopes(group.name).map(sc => `
+            <div class="deadline-item" style="cursor:default">
+                <button class="task-check ${sc.completed ? '' : ''}" style="${sc.completed ? 'background:var(--success);border-color:var(--success);color:var(--ivory)' : ''}" onclick="toast('✓ Toggled (prototype)')">✓</button>
+                <div class="deadline-info">
+                    <div class="deadline-title" style="${sc.completed ? 'text-decoration:line-through;color:var(--taupe)' : ''}">${sc.desc}</div>
+                    ${sc.assignee ? `<div class="deadline-meta">Assigned to ${sc.assignee}</div>` : '<div class="deadline-meta" style="color:var(--taupe-light)">Unassigned</div>'}
+                </div>
+                <button class="btn-ghost btn-sm" onclick="toast('✎ Reassign (prototype)')">✎</button>
+            </div>`).join('')}
+        </div>
+    </div>`;
+
+    function jobScopes(groupName) {
+        const map = {
+            'Logistics': [
+                { desc: 'Venue arrangements and reservations', assignee: 'Amir Hakim', completed: false },
+                { desc: 'Stage setup and decorations', assignee: 'Wei Chen', completed: false },
+                { desc: 'Audio-visual equipment management', assignee: 'Wei Chen', completed: true },
+                { desc: 'Guest registration and seating', assignee: 'Sara Lim', completed: false },
+            ],
+            'Publicity': [
+                { desc: 'Social media promotion', assignee: 'Nadia Rahman', completed: true },
+                { desc: 'Poster and banner design', assignee: 'Farid Aziz', completed: false },
+                { desc: 'Guest invitations', assignee: 'Nadia Rahman', completed: false },
+            ],
+            'Catering': [
+                { desc: 'Menu planning', assignee: 'Kim Suriati', completed: true },
+                { desc: 'Food and beverage arrangements', assignee: 'Josh Tan', completed: false },
+                { desc: 'Dietary requirements management', assignee: 'Josh Tan', completed: false },
+            ],
+        };
+        return map[groupName] || [
+            { desc: 'Division coordination', assignee: group.leader, completed: false },
+            { desc: 'Reporting to event director', assignee: group.leader, completed: true },
+        ];
+    }
+
+    function refresh() {
+        const list = visibleTasks();
+        document.getElementById('taskList').innerHTML = list.length
+            ? list.map(taskCard).join('')
+            : `<div class="empty"><div class="empty-icon">✓</div><b>No tasks match this view</b><span>Try a different filter.</span></div>`;
+        document.getElementById('taskCount').textContent = `${list.length} shown of ${s.total} tasks`;
+    }
+
+    document.querySelectorAll('#taskFilters .filter-btn').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('#taskFilters .filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.f;
+            refresh();
+        };
+    });
+    document.getElementById('sortSel').onchange = (e) => { currentSort = e.target.value; refresh(); };
+
+    refresh();
+    shell('group', ev.id, group.id);
+</script>
+</body>
+</html>

@@ -8,13 +8,15 @@
 <div th:replace="~{layout :: overlay}"></div>
 <div th:replace="~{layout :: mobilebar}"></div>
 
-<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8" th:if="${currentEvent != null}">
+<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
 
     <!-- ============ EVENT HEADER ============ -->
     <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div class="min-w-0">
-                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">Event Overview</p>
+                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">
+                    <a th:href="@{/}" class="hover:text-coffee">My Events</a> · Event Overview
+                </p>
                 <h1 class="font-serif text-3xl md:text-4xl text-coffee" th:text="${currentEvent.name}">Event</h1>
                 <div class="mt-4 space-y-1.5 text-sm text-charcoal/80">
                     <p th:if="${currentEvent.venue != null}" class="flex items-center gap-2">
@@ -52,11 +54,17 @@
                 </details>
             </div>
 
-            <!-- Countdown -->
-            <div th:if="${countdown != null}" class="bg-chocolate text-ivory rounded-xl3 px-8 py-6 text-center shadow-md min-w-[220px]">
-                <p class="text-[10px] uppercase tracking-[0.3em] text-taupe">Countdown</p>
-                <p class="font-serif text-2xl mt-2 text-gold" th:text="${countdown}">--</p>
-                <p class="text-[11px] text-beige/60 mt-1">until the big day</p>
+            <!-- Countdown & timeline -->
+            <div class="flex flex-col gap-4">
+                <div th:if="${countdown != null}" class="bg-chocolate text-ivory rounded-xl3 px-8 py-6 text-center shadow-md min-w-[220px]">
+                    <p class="text-[10px] uppercase tracking-[0.3em] text-taupe">Countdown</p>
+                    <p class="font-serif text-2xl mt-2 text-gold" th:text="${countdown}">--</p>
+                    <p class="text-[11px] text-beige/60 mt-1">until the big day</p>
+                </div>
+                <a th:href="@{/events/{id}/gantt(id=${currentEvent.id})}"
+                   class="text-center rounded-xl3 bg-gold/90 hover:bg-gold text-chocolate px-6 py-3 text-sm font-semibold transition shadow-sm">
+                    ▤ View Timeline (Gantt)
+                </a>
             </div>
         </div>
 
@@ -174,9 +182,9 @@
 </main>
 
 <!-- Empty state -->
-<main class="max-w-6xl mx-auto px-6 py-24 text-center" th:if="${currentEvent == null}">
+<main class="max-w-6xl mx-auto px-6 py-24 text-center" th:if="${#lists.isEmpty(events)}">
     <p class="font-serif text-4xl text-coffee mb-3">EventFlow</p>
-    <p class="text-taupe">Create your first event from the sidebar to begin planning.</p>
+    <p class="text-taupe"><a th:href="@{/}" class="underline hover:text-coffee">Go back</a> and create your first event.</p>
 </main>
 
 <div th:replace="~{layout :: toast}"></div>

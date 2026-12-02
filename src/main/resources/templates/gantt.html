@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Timeline')}"></head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-72">
+
+<!-- Sidebar -->
+<div th:replace="~{layout :: sidebar(${page}, ${activeEventId}, ${activeGroupId}, ${events})}"></div>
+<div th:replace="~{layout :: overlay}"></div>
+<div th:replace="~{layout :: mobilebar}"></div>
+
+<main class="max-w-6xl mx-auto px-4 md:px-10 py-8 space-y-8">
+
+    <!-- ============ HEADER ============ -->
+    <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-2">
+                    <a th:href="@{/events/{id}(id=${event.id})}" class="hover:text-coffee" th:text="${event.name}">Event</a>
+                    · Timeline
+                </p>
+                <h1 class="font-serif text-3xl text-coffee">Event Gantt Chart</h1>
+                <p class="text-sm text-charcoal/70 mt-2">
+                    Auto-generated from each division's tasks — bars run from start date to deadline.
+                </p>
+            </div>
+            <a th:href="@{/events/{id}(id=${event.id})}"
+               class="rounded-lg bg-coffee hover:bg-chocolate text-ivory px-5 py-2.5 text-sm font-medium transition text-center">
+                ← Back to Event Dashboard
+            </a>
+        </div>
+        <p class="text-xs text-taupe mt-4"
+           th:text="'Window: ' + ${#temporals.format(minDate, 'dd MMM yyyy')} + ' → ' + ${#temporals.format(maxDate, 'dd MMM yyyy')}">window</p>
+    </header>
+
+    <!-- ============ GANTT CHART ============ -->
+    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm overflow-hidden" th:if="${!bars.isEmpty()}">
+
+        <!-- Axis labels -->
+        <div class="flex border-b border-beige">
+            <div class="w-48 shrink-0 px-4 py-3 text-[11px] uppercase tracking-wider text-taupe font-medium">Division · Task</div>
+            <div class="relative flex-1 h-10">
+                <div class="absolute inset-y-0 left-0 right-0">
+                    <span th:each="d, dStat : ${dayTicks}"
+                          th:with="pos=${dStat.index * 100.0 / (dayTicks.size() > 1 ? dayTicks.size() - 1 : 1)}"
+                          th:style="'position:absolute;left:' + (${pos} > 96 ? 96 : ${pos}) + '%'"
+                          class="top-1/2 -translate-y-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] text-taupe"
+                          th:text="${#temporals.format(d, 'dd MMM')}">tick</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rows grouped by division -->
+        <div class="border-b border-beige/50" th:each="g : ${groups}">
+            <div class="bg-cream/70 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-coffee"
+                 th:text="${g.name}">Division</div>
+
+            <div th:each="b : ${bars}" th:if="${b.task.group.id == g.id}"
+                 class="flex items-center border-t border-beige/40 hover:bg-cream/40 transition">
+                <div class="w-48 shrink-0 px-4 py-2.5 min-w-0">
+                    <a th:href="@{/groups/{gid}(gid=${g.id})}" class="block">
+                        <p class="text-xs font-medium truncate text-charcoal"
+                           th:classappend="${b.task.status.name() == 'DONE'} ? 'line-through text-taupe'"
+                           th:text="${b.task.title}">task</p>
+                        <p class="text-[10px] text-taupe mt-0.5"
+                           th:text="${#temporals.format(b.start, 'dd MMM')} + ' → ' + ${#temporals.format(b.end, 'dd MMM')}">dates</p>
+                    </a>
+                </div>
+                <div class="relative flex-1 h-12 border-l border-beige/40">
+                    <!-- Today marker -->
+                    <div th:if="${todayPct >= 0 and todayPct <= 100}"
+                         class="absolute top-0 bottom-0 w-px bg-gold z-10"
+                         th:style="'left:' + ${todayPct} + '%'"></div>
+                    <!-- Bar -->
+                    <div class="absolute top-1/2 -translate-y-1/2 h-5 rounded-full shadow-sm z-20"
+                         th:classappend="${b.task.status.name() == 'DONE'} ? 'bg-coffee/60' : (${b.task.overdue} ? 'bg-maroon' : (${b.task.priority.name() == 'HIGH'} ? 'bg-maroon/80' : (${b.task.priority.name() == 'MEDIUM'} ? 'bg-gold' : 'bg-taupe')))"
+                         th:style="'left:' + ${b.leftPct} + '%;width:' + ${b.widthPct} + '%'"
+                         th:title="${b.task.title}"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap gap-x-6 gap-y-2 px-4 py-3 border-t border-beige text-[11px] text-charcoal/70 bg-cream/50">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-maroon inline-block"></span> Overdue / High</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-gold inline-block"></span> Medium</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-taupe inline-block"></span> Low</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-coffee/60 inline-block"></span> Completed</span>
+            <span class="flex items-center gap-1.5"><span class="w-px h-3 bg-gold inline-block"></span> Today</span>
+        </div>
+    </section>
+
+    <!-- Empty state -->
+    <section th:if="${bars.isEmpty()}" class="bg-ivory border border-beige rounded-xl3 p-16 text-center">
+        <p class="font-serif text-2xl text-coffee mb-2">No dated tasks yet</p>
+        <p class="text-sm text-taupe">Add tasks with deadlines to a division and the timeline will appear here automatically.</p>
+    </section>
+
+</main>
+
+<div th:replace="~{layout :: toast}"></div>
+<script th:replace="~{layout :: toastScript}"></script>
+<script th:replace="~{layout :: sidebarScript}"></script>
+</body>
+</html>

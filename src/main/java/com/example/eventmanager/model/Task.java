@@ -30,6 +30,8 @@ public class Task {
 
     private LocalDateTime dueDateTime;
 
+    private LocalDateTime startDateTime;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "group_id")
     private GroupDivision group;
@@ -63,6 +65,9 @@ public class Task {
     public LocalDateTime getDueDateTime() { return dueDateTime; }
     public void setDueDateTime(LocalDateTime dueDateTime) { this.dueDateTime = dueDateTime; }
 
+    public LocalDateTime getStartDateTime() { return startDateTime; }
+    public void setStartDateTime(LocalDateTime startDateTime) { this.startDateTime = startDateTime; }
+
     public GroupDivision getGroup() { return group; }
     public void setGroup(GroupDivision group) { this.group = group; }
 
@@ -90,5 +95,12 @@ public class Task {
             case LOW -> 2;
         };
         return (isOverdue() ? 0 : 10) + p;
+    }
+
+    /** Chart start: explicit start date if set, otherwise the due date (point bar). */
+    public LocalDateTime chartStart() {
+        if (startDateTime != null) return startDateTime;
+        if (dueDateTime != null) return dueDateTime;
+        return null;
     }
 }

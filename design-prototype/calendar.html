@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar · EventFlow Redesign</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+    <div id="calContent"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    const ev = EVENTS.find(e => e.id == (qs('event') || 1)) || EVENTS[0];
+    // calendar shows ALL divisions of the event, colour-coded by division with priority shading
+    const divIndex = {};
+    ev.groups.forEach((g, i) => divIndex[g.name] = i);
+
+    let view = 'month';
+    let cur = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); // month cursor
+    let weekCursor = new Date(TODAY); weekCursor.setDate(TODAY.getDate() - TODAY.getDay()); // sunday-start week
+
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    function taskClass(t) {
+        if (t.status === 'done') return 'done';
+        if (t.due < TODAY) return 'overdue';
+        return t.priority;
+    }
+    function eventChip(t) {
+        return `<div class="cal-event ${taskClass(t)}" onclick="openTaskModal(${t.id}, ${ev.id})" title="${t.title} — ${t.group}">
+            <span style="font-weight:800">${fmt(t.due, { day: '2-digit' }) == t.due.getDate() ? '' : ''}${t.due.getHours().toString().padStart(2, '0')}:${t.due.getMinutes().toString().padStart(2, '0')}</span>
+            ${t.title}</div>`;
+    }
+    function tasksOn(date) {
+        return ev.tasks.filter(t =>
+            t.due.getFullYear() === date.getFullYear() &&
+            t.due.getMonth() === date.getMonth() &&
+            t.due.getDate() === date.getDate());
+    }
+
+    function renderHead() {
+        return `
+        <div class="page-head">
+            <div>
+                <p class="eyebrow">
+                    <a class="crumb" href="index.html">My Events</a> <span>›</span>
+                    <a class="crumb" href="dashboard.html?event=${ev.id}">${ev.name}</a> <span>›</span> Calendar
+                </p>
+                <h1 class="page-title">Division Calendar</h1>
+                <p class="page-sub">Every division's deadlines in one view — click any task for details.</p>
+            </div>
+            <div style="display:flex;gap:10px">
+                <a class="btn btn-ghost" href="gantt.html?event=${ev.id}">▤ Timeline</a>
+                <a class="btn btn-ghost" href="dashboard.html?event=${ev.id}">◈ Overview</a>
+            </div>
+        </div>`;
+    }
+
+    function render() {
+        const body = view === 'month' ? monthView() : view === 'week' ? weekView() : listView();
+        document.getElementById('calContent').innerHTML = renderHead() + `
+        <div class="view-bar">
+            <div class="cal-nav">
+                <button class="nav-circle" onclick="nav(-1)">←</button>
+                <span class="cal-month-label">${label()}</span>
+                <button class="nav-circle" onclick="nav(1)">→</button>
+                <button class="btn btn-ghost btn-sm" onclick="resetToday()" style="margin-left:6px">Today</button>
+            </div>
+            <div class="seg-view">
+                <button class="${view === 'month' ? 'on' : ''}" onclick="setView('month')">Month</button>
+                <button class="${view === 'week' ? 'on' : ''}" onclick="setView('week')">Week</button>
+                <button class="${view === 'list' ? 'on' : ''}" onclick="setView('list')">List</button>
+            </div>
+        </div>
+        ${body}
+        <div class="legend" style="margin-top:16px">
+            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> Overdue</span>
+            <span class="key"><span class="swatch" style="background:var(--gold)"></span> High / Medium</span>
+            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+            <span class="key"><span class="swatch" style="background:var(--success)"></span> Completed</span>
+            <span class="key"><span class="swatch" style="background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)"></span> Today</span>
+        </div>`;
+    }
+
+    function label() {
+        if (view === 'week') {
+            const end = new Date(weekCursor); end.setDate(end.getDate() + 6);
+            return `${fmt(weekCursor, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+        }
+        if (view === 'list') return 'All deadlines';
+        return fmt(cur, { month: 'long', year: 'numeric' });
+    }
+
+    function nav(dir) {
+        if (view === 'month') cur = new Date(cur.getFullYear(), cur.getMonth() + dir, 1);
+        else if (view === 'week') weekCursor.setDate(weekCursor.getDate() + dir * 7);
+        render();
+    }
+    function resetToday() {
+        cur = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+        weekCursor = new Date(TODAY); weekCursor.setDate(TODAY.getDate() - TODAY.getDay());
+        render();
+    }
+    function setView(v) { view = v; render(); }
+
+    function monthView() {
+        const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+        const daysInMonth = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+        const lead = first.getDay();
+        let cells = '';
+        for (let i = 0; i < lead; i++) cells += `<div class="cal-cell blank"></div>`;
+        for (let day = 1; day <= daysInMonth; day++) {
+            const date = new Date(cur.getFullYear(), cur.getMonth(), day);
+            const isToday = date.toDateString() === TODAY.toDateString();
+            const list = tasksOn(date);
+            cells += `<div class="cal-cell ${isToday ? 'today' : ''}">
+                <span class="cal-num">${day}</span>
+                ${list.map(eventChip).join('')}
+                ${list.length > 2 ? `<span style="font-size:9.5px;color:var(--taupe);padding:2px 6px;display:block">+${list.length - 2} more</span>` : ''}
+            </div>`;
+        }
+        return `<div class="cal-grid">
+            ${DOW.map(dw => `<div class="cal-dow">${dw}</div>`).join('')}
+            ${cells}
+        </div>`;
+    }
+
+    function weekView() {
+        const week = [];
+        for (let i = 0; i < 7; i++) { const d = new Date(weekCursor); d.setDate(d.getDate() + i); week.push(d); }
+        return `<div class="week-grid">
+            <div></div>
+            ${week.map(d => {
+                const isToday = d.toDateString() === TODAY.toDateString();
+                return `<div class="week-head ${isToday ? 'today' : ''}"><b>${d.getDate()}</b>${DOW[d.getDay()]}</div>`;
+            }).join('')}
+            <div class="week-time"><br>09:00</div>
+            ${week.map(d => {
+                const isToday = d.toDateString() === TODAY.toDateString();
+                const list = tasksOn(d);
+                return `<div class="week-col ${isToday ? 'today' : ''}">
+                    ${list.map(eventChip).join('') || '<span style="font-size:10.5px;color:var(--taupe-light);padding:6px">—</span>'}
+                </div>`;
+            }).join('')}
+        </div>`;
+    }
+
+    function listView() {
+        const list = ev.tasks.slice().sort((a, b) => a.due - b.due);
+        return `<div class="card" style="overflow:hidden">
+            ${list.map(t => {
+                const overdue = t.status !== 'done' && t.due < TODAY;
+                return `<div class="list-row" onclick="openTaskModal(${t.id}, ${ev.id})" style="cursor:pointer">
+                    <div class="list-date">${fmt(t.due, { day: 'numeric', month: 'short' })}<span>${fmt(t.due, { weekday: 'long' })}</span></div>
+                    <div class="list-title">${t.title}<span class="task-meta">${t.group} · ${t.assignee}</span></div>
+                    <div>${statusChip(t.status)}</div>
+                    <div class="hide-md">${priorityChip(t.priority)}</div>
+                    <div class="hide-md">${overdue ? '<span class="pill pill-overdue">Overdue</span>' : ''}</div>
+                    <div><span class="assignee ${t.color}" title="${t.assignee}">${t.init}</span></div>
+                </div>`;
+            }).join('')}
+        </div>`;
+    }
+
+    render();
+    shell('calendar', ev.id, null);
+</script>
+</body>
+</html>

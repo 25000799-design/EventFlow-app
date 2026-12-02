@@ -12,7 +12,7 @@
     <!-- ============ GROUP OVERVIEW ============ -->
     <header class="bg-ivory border border-beige rounded-xl3 shadow-sm p-8">
         <p class="text-[11px] uppercase tracking-[0.3em] text-taupe mb-1">
-            <a th:href="@{/} + '?eventId=' + ${event.id}" class="hover:text-coffee" th:text="${event.name}">Event</a>
+            <a th:href="@{/events/{id}(id=${event.id})}" class="hover:text-coffee" th:text="${event.name}">Event</a>
             · Group Division
         </p>
         <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
@@ -124,7 +124,7 @@
 
         <!-- Add task -->
         <form th:action="@{/groups/{groupId}/tasks(groupId=${group.id})}" method="post"
-              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 mb-6 bg-cream border border-beige rounded-xl2 p-4">
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 mb-6 bg-cream border border-beige rounded-xl2 p-4">
             <input name="title" required placeholder="Task title" class="lg:col-span-2 rounded-lg border border-beige px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold">
             <select name="assigneeId" class="rounded-lg border border-beige px-3 py-2 text-sm bg-ivory">
                 <option value="">— Assign to —</option>
@@ -135,11 +135,12 @@
                 <option value="MEDIUM" selected>Medium</option>
                 <option value="LOW">Low</option>
             </select>
+            <input name="startDate" type="date" title="Start date (for timeline)" class="rounded-lg border border-beige px-3 py-2 text-sm">
             <input name="dueDate" type="date" class="rounded-lg border border-beige px-3 py-2 text-sm">
             <input name="dueTime" type="time" class="rounded-lg border border-beige px-3 py-2 text-sm">
             <input name="description" placeholder="Description (optional)" class="sm:col-span-2 lg:col-span-4 rounded-lg border border-beige px-3 py-2 text-sm">
-            <input name="attachmentName" placeholder="Attachment name / link (optional)" class="sm:col-span-2 lg:col-span-2 rounded-lg border border-beige px-3 py-2 text-sm">
-            <button class="lg:col-span-6 rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2.5 text-sm font-medium transition">Add Task</button>
+            <input name="attachmentName" placeholder="Attachment name / link (optional)" class="sm:col-span-2 lg:col-span-3 rounded-lg border border-beige px-3 py-2 text-sm">
+            <button class="lg:col-span-7 rounded-lg bg-coffee hover:bg-chocolate text-ivory px-3 py-2.5 text-sm font-medium transition">Add Task</button>
         </form>
 
         <!-- Task list -->
@@ -159,6 +160,7 @@
                     <p class="text-xs text-charcoal/60 mt-1.5" th:if="${t.description != null}" th:text="${t.description}">desc</p>
                     <div class="flex flex-wrap gap-3 mt-2 text-xs text-taupe">
                         <span th:if="${t.assignee != null}" th:text="'👤 ' + ${t.assignee.name}">assignee</span>
+                        <span th:if="${t.startDateTime != null}" th:text="'▶ ' + ${#temporals.format(t.startDateTime, 'dd MMM yyyy')}">start</span>
                         <span th:if="${t.dueDateTime != null}" th:text="'🕐 ' + ${#temporals.format(t.dueDateTime, 'dd MMM yyyy · HH:mm')}">due</span>
                         <span th:if="${t.attachmentName != null}" th:text="'📎 ' + ${t.attachmentName}">att</span>
                     </div>
@@ -197,6 +199,20 @@
                                 </select>
                             </div>
                             <div class="grid grid-cols-2 gap-2">
+                                <input name="startDate" type="date" title="Start date"
+                                       th:if="${t.startDateTime != null}"
+                                       th:value="${#temporals.format(t.startDateTime, 'yyyy-MM-dd')}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="startDate" type="date" title="Start date"
+                                       th:if="${t.startDateTime == null}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="startTime" type="time" th:if="${t.startDateTime != null}"
+                                       th:value="${#temporals.format(t.startDateTime, 'HH:mm')}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                                <input name="startTime" type="time" th:if="${t.startDateTime == null}"
+                                       class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
                                 <input name="dueDate" type="date" th:if="${t.dueDateTime != null}"
                                        th:value="${#temporals.format(t.dueDateTime, 'yyyy-MM-dd')}"
                                        class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
@@ -208,6 +224,7 @@
                                 <input name="dueTime" type="time" th:if="${t.dueDateTime == null}"
                                        class="rounded-lg border border-beige px-2.5 py-1.5 text-sm">
                             </div>
+                            <p class="text-[10px] text-taupe">Start (first row) · Deadline (second row)</p>
                             <input name="attachmentName" th:value="${t.attachmentName}" placeholder="Attachment (optional)" class="w-full rounded-lg border border-beige px-2.5 py-1.5 text-sm">
                             <button class="w-full rounded-lg bg-coffee hover:bg-chocolate text-ivory px-2 py-2 text-sm font-medium transition">Save Task</button>
                         </form>
@@ -220,6 +237,70 @@
             </div>
             <p th:if="${tasks.isEmpty()}" class="text-sm text-taupe text-center py-8">No tasks match this view.</p>
         </div>
+    </section>
+
+    <!-- ============ DIVISION CALENDAR ============ -->
+    <section class="bg-ivory border border-beige rounded-xl3 shadow-sm p-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+            <div>
+                <p class="text-[11px] uppercase tracking-[0.3em] text-taupe">Deadlines</p>
+                <h2 class="font-serif text-2xl text-coffee mt-1">
+                    <span th:text="${group.name}">Group</span> Calendar
+                </h2>
+            </div>
+            <div class="flex items-center gap-2">
+                <a th:href="@{/groups/{id}(id=${group.id}, month=${calMonth.minusMonths(1)})}"
+                   th:with="prev=${calMonth.minusMonths(1).toString()}"
+                   class="rounded-lg border border-beige px-3 py-1.5 text-sm text-taupe hover:border-gold hover:text-coffee transition">←</a>
+                <span class="font-serif text-lg text-coffee min-w-[150px] text-center"
+                      th:text="${#temporals.format(calMonth.atDay(1), 'MMMM yyyy')}">Month</span>
+                <a th:href="@{/groups/{id}(id=${group.id}, month=${calMonth.plusMonths(1)})}"
+                   th:with="next=${calMonth.plusMonths(1).toString()}"
+                   class="rounded-lg border border-beige px-3 py-1.5 text-sm text-taupe hover:border-gold hover:text-coffee transition">→</a>
+                <a th:href="@{/groups/{id}(id=${group.id})}"
+                   class="ml-2 rounded-lg bg-cream border border-beige px-3 py-1.5 text-xs text-coffee hover:border-gold transition">Today</a>
+            </div>
+        </div>
+
+        <!-- Month grid -->
+        <div class="grid grid-cols-7 gap-1">
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Sun</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Mon</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Tue</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Wed</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Thu</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Fri</div>
+            <div class="text-center text-[10px] uppercase tracking-wider text-taupe py-2">Sat</div>
+
+            <div th:each="d : ${calendarDays}"
+                 th:classappend="${d.date == null} ? 'bg-transparent' :
+                     (${d.date == today} ? 'bg-gold/10 border border-gold/60' :
+                     (${not #lists.isEmpty(d.dueTasks)} ? 'bg-cream border border-beige' : 'bg-cream/50 border border-transparent'))"
+                 class="min-h-[86px] rounded-xl2 p-1.5">
+                <div th:if="${d.date != null}">
+                    <p class="text-[11px] text-right"
+                       th:classappend="${d.date == today} ? 'font-bold text-coffee' : 'text-taupe'"
+                       th:text="${d.date.dayOfMonth}">1</p>
+                    <div class="mt-1 space-y-1">
+                        <a th:each="t : ${d.dueTasks}" th:href="@{/groups/{gid}(gid=${group.id})}"
+                           th:title="${t.title} + ' — ' + ${#temporals.format(t.dueDateTime, 'dd MMM HH:mm')}"
+                           class="block truncate rounded-md px-1.5 py-1 text-[10px] leading-tight font-medium transition"
+                           th:classappend="${t.status.name() == 'DONE'} ? 'bg-coffee/10 text-coffee line-through' :
+                               (${t.overdue} ? 'bg-maroon text-ivory' :
+                               (${t.priority.name() == 'HIGH'} ? 'bg-maroon/80 text-ivory' :
+                               (${t.priority.name() == 'MEDIUM'} ? 'bg-gold/80 text-chocolate' : 'bg-beige text-charcoal')))"
+                           th:text="${t.title}">task</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-[11px] text-taupe mt-4 flex flex-wrap gap-x-5 gap-y-1">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-maroon inline-block"></span> Overdue / High</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-gold/80 inline-block"></span> Medium</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-beige inline-block"></span> Low</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-coffee/10 inline-block"></span> Completed</span>
+        </p>
     </section>
 
     <!-- ============ JOB SCOPE ============ -->

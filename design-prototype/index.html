@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Events · EventFlow Redesign</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="page">
+    <!-- ============ PAGE HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">Atelier of Events</p>
+            <h1 class="page-title">My Events</h1>
+            <p class="page-sub">Your portfolio at a glance — open an event to dive into its divisions, timeline and deadlines.</p>
+        </div>
+        <button class="btn btn-gold" onclick="toast('✨ New event form would open here (prototype)')">＋ New Event</button>
+    </div>
+
+    <!-- ============ SUMMARY BAND ============ -->
+    <div class="summary-band" id="summaryBand"></div>
+
+    <!-- ============ FILTERS ============ -->
+    <div class="view-bar">
+        <div class="filter-bar" id="filterBar">
+            <button class="filter-btn active" data-filter="all">All Events <span class="count"></span></button>
+            <button class="filter-btn" data-filter="live">Live <span class="count"></span></button>
+            <button class="filter-btn" data-filter="upcoming">Upcoming <span class="count"></span></button>
+            <button class="filter-btn" data-filter="completed">Completed <span class="count"></span></button>
+        </div>
+        <span class="legend" style="font-size:11px;color:var(--taupe)">
+            <span class="key"><span class="ev-dot live" style="width:7px;height:7px;border-radius:50%;display:inline-block"></span> Live</span>
+            <span class="key"><span class="ev-dot upcoming" style="width:7px;height:7px;border-radius:50%;display:inline-block"></span> Planned</span>
+            <span class="key"><span class="ev-dot done" style="width:7px;height:7px;border-radius:50%;display:inline-block"></span> Completed</span>
+        </span>
+    </div>
+
+    <!-- ============ EVENT CARDS ============ -->
+    <div class="events-grid" id="eventsGrid"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+    // ---- summary band ----
+    const all = EVENTS.map(eventStats);
+    const totals = {
+        events: EVENTS.length,
+        tasks: all.reduce((a, s) => a + s.total, 0),
+        done: all.reduce((a, s) => a + s.done, 0),
+        overdue: all.reduce((a, s) => a + s.overdue, 0),
+    };
+    document.getElementById('summaryBand').innerHTML = `
+        <div class="band-stat"><b>${totals.events}</b><span>Events</span></div>
+        <div class="band-stat"><b>${totals.tasks}</b><span>Total Tasks</span></div>
+        <div class="band-stat"><b>${totals.done}</b><span>Completed</span></div>
+        <div class="band-stat"><b>${totals.overdue}</b><span>Overdue</span></div>
+        <div class="band-cta"><button class="btn btn-gold" onclick="toast('✨ New event form would open here (prototype)')">＋ New Event</button></div>
+    `;
+
+    // ---- filter counts ----
+    const filterMap = { all: EVENTS.length, live: 1, upcoming: 1, completed: 1 };
+    document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
+        const f = btn.dataset.filter;
+        btn.querySelector('.count').textContent = f === 'all' ? EVENTS.length
+            : EVENTS.filter(e => e.status === f).length;
+        btn.onclick = () => {
+            document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            render(f);
+        };
+    });
+
+    // ---- event cards ----
+    const statusMeta = {
+        live: { cls: 'live', pill: '<span class="pill pill-live">Live</span>' },
+        upcoming: { cls: 'upcoming', pill: '<span class="pill pill-upcoming">Upcoming</span>' },
+        completed: { cls: 'done', pill: '<span class="pill pill-done">Completed</span>' },
+    };
+
+    function render(filter) {
+        const grid = document.getElementById('eventsGrid');
+        const list = EVENTS.filter(e => filter === 'all' || e.status === filter);
+        if (!list.length) {
+            grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">
+                <div class="empty-icon">❧</div><b>No events here yet</b><span>Create a new event to begin planning.</span></div>`;
+            return;
+        }
+        grid.innerHTML = list.map(ev => {
+            const s = eventStats(ev);
+            const p = pct(ev);
+            const meta = statusMeta[ev.status];
+            const days = countdownDays(ev);
+            const countdown = ev.status === 'completed'
+                ? `<span style="font-size:11.5px;color:var(--success);font-weight:600">✓ Wrapped up</span>`
+                : days > 0
+                    ? `<span class="countdown-inline">⏳ ${days} days to go</span>`
+                    : `<span style="font-size:11.5px;color:var(--taupe);font-weight:600">Event day has passed</span>`;
+            return `
+            <a class="card card-hover event-card" href="dashboard.html?event=${ev.id}">
+                <div class="accent-strip ${meta.cls}"></div>
+                <div class="event-card-body">
+                    <div class="event-card-top">
+                        <div style="min-width:0">
+                            <h2 class="event-card-title">${ev.name}</h2>
+                            <div class="event-card-meta">
+                                <span>🗓 ${fmt(ev.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                <span>📍 ${ev.venue}</span>
+                            </div>
+                        </div>
+                        ${meta.pill}
+                    </div>
+                    <p class="event-card-desc">${ev.description}</p>
+                    <div class="event-stats-row">
+                        <div class="mini-stat"><b>${s.total}</b><span>Tasks</span></div>
+                        <div class="mini-stat"><b>${s.done}</b><span>Done</span></div>
+                        <div class="mini-stat ${s.overdue ? 'alert' : ''}"><b>${s.overdue}</b><span>Overdue</span></div>
+                    </div>
+                    <div>
+                        <div class="progress"><div class="progress-fill" style="width:${p}%"></div></div>
+                        <div class="event-card-foot" style="margin-top:9px">
+                            <span style="font-size:11px;color:var(--taupe)">${p}% complete · ${s.members} members · ${ev.groups.length} divisions</span>
+                            ${countdown}
+                        </div>
+                    </div>
+                </div>
+            </a>`;
+        }).join('');
+    }
+
+    render('all');
+    shell('events', null, null);
+</script>
+</body>
+</html>
