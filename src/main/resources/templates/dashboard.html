@@ -17,6 +17,7 @@
         </div>
         <div style="display:flex;gap:10px">
             <a class="btn btn-ghost" th:href="@{/events/{id}/calendar(id=${currentEvent.id})}">▦ Calendar</a>
+            <a class="btn btn-ghost" th:href="@{/events/{id}/sheet(id=${currentEvent.id})}">⧉ Sheet</a>
             <a class="btn btn-gold" th:href="@{/events/{id}/gantt(id=${currentEvent.id})}">▤ Timeline</a>
         </div>
     </div>

@@ -410,6 +410,27 @@ public class EventController {
         return "calendar";
     }
 
+    // ---------- Timeline sheet view (copyable to Google Sheets) ----------
+
+    @GetMapping("/events/{id}/sheet")
+    public String timelineSheet(@PathVariable Long id, Model model) {
+        Event event = eventRepo.findById(id).orElse(null);
+        if (event == null) return "redirect:/";
+        List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(id)
+                .stream()
+                .filter(t -> t.getDueDateTime() != null)
+                .sorted(Comparator.comparing(Task::getDueDateTime))
+                .toList();
+        sidebarModel(model, eventRepo.findAll());
+        model.addAttribute("event", event);
+        model.addAttribute("activeEventId", event.getId());
+        model.addAttribute("activeGroupId", (Long) null);
+        model.addAttribute("page", "sheet");
+        model.addAttribute("tasks", tasks);
+        model.addAttribute("dtFmt", DT_FMT);
+        return "sheet";
+    }
+
     // ---------- Group dashboard ----------
 
     @GetMapping("/groups/{id}")
