@@ -2,10 +2,18 @@ package com.example.eventmanager.service;
 
 import com.example.eventmanager.model.Event;
 import com.example.eventmanager.model.GroupDivision;
+import com.example.eventmanager.model.GroupFile;
+import com.example.eventmanager.model.JobScope;
 import com.example.eventmanager.model.ShareLink;
+import com.example.eventmanager.model.Task;
+import com.example.eventmanager.model.TeamMember;
 import com.example.eventmanager.model.User;
 import com.example.eventmanager.repository.EventRepository;
 import com.example.eventmanager.repository.GroupDivisionRepository;
+import com.example.eventmanager.repository.GroupFileRepository;
+import com.example.eventmanager.repository.JobScopeRepository;
+import com.example.eventmanager.repository.TaskRepository;
+import com.example.eventmanager.repository.TeamMemberRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
@@ -29,13 +37,23 @@ public class AccessService {
     private final GroupDivisionRepository groupRepo;
     private final ShareLinkService shareLinks;
     private final AuthService auth;
+    private final TaskRepository taskRepo;
+    private final TeamMemberRepository memberRepo;
+    private final JobScopeRepository scopeRepo;
+    private final GroupFileRepository fileRepo;
 
     public AccessService(EventRepository eventRepo, GroupDivisionRepository groupRepo,
-                         ShareLinkService shareLinks, AuthService auth) {
+                         ShareLinkService shareLinks, AuthService auth,
+                         TaskRepository taskRepo, TeamMemberRepository memberRepo,
+                         JobScopeRepository scopeRepo, GroupFileRepository fileRepo) {
         this.eventRepo = eventRepo;
         this.groupRepo = groupRepo;
         this.shareLinks = shareLinks;
         this.auth = auth;
+        this.taskRepo = taskRepo;
+        this.memberRepo = memberRepo;
+        this.scopeRepo = scopeRepo;
+        this.fileRepo = fileRepo;
     }
 
     public enum Role { OWNER, EDITOR, NONE }
@@ -75,6 +93,28 @@ public class AccessService {
 
     public boolean canAccessGroup(Long groupId, HttpServletRequest request) {
         return roleForGroup(groupId, request) != Role.NONE;
+    }
+
+    // ---------- Child-entity access (resolve the parent group, then check) ----------
+
+    public boolean canAccessTask(Long taskId, HttpServletRequest request) {
+        Task t = taskRepo.findById(taskId).orElse(null);
+        return t != null && t.getGroup() != null && roleForGroup(t.getGroup().getId(), request) != Role.NONE;
+    }
+
+    public boolean canAccessMember(Long memberId, HttpServletRequest request) {
+        TeamMember m = memberRepo.findById(memberId).orElse(null);
+        return m != null && m.getGroup() != null && roleForGroup(m.getGroup().getId(), request) != Role.NONE;
+    }
+
+    public boolean canAccessScope(Long scopeId, HttpServletRequest request) {
+        JobScope s = scopeRepo.findById(scopeId).orElse(null);
+        return s != null && s.getGroup() != null && roleForGroup(s.getGroup().getId(), request) != Role.NONE;
+    }
+
+    public boolean canAccessFile(Long fileId, HttpServletRequest request) {
+        GroupFile f = fileRepo.findById(fileId).orElse(null);
+        return f != null && f.getGroup() != null && roleForGroup(f.getGroup().getId(), request) != Role.NONE;
     }
 
     /** Owner-only check (create/edit/delete events, manage share links). */

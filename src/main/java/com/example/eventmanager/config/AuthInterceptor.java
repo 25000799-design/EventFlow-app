@@ -95,6 +95,18 @@ public class AuthInterceptor implements HandlerInterceptor {
             } catch (NumberFormatException e) {
                 continue;
             }
+            // Child-entity routes (/tasks/{id}, /members/{id}, /scopes/{id},
+            // /files/{id}) carry the CHILD id in the "id" variable — resolve
+            // the child's parent group and check group access. The entity
+            // name is recoverable from the path prefix.
+            boolean childRoute = false;
+            if (entry.getKey().equals("id")) {
+                if (path.startsWith("/tasks/")) { childRoute = true; if (!access.canAccessTask(id, request)) { deny(response, id); return false; } }
+                else if (path.startsWith("/members/")) { childRoute = true; if (!access.canAccessMember(id, request)) { deny(response, id); return false; } }
+                else if (path.startsWith("/scopes/")) { childRoute = true; if (!access.canAccessScope(id, request)) { deny(response, id); return false; } }
+                else if (path.startsWith("/files/")) { childRoute = true; if (!access.canAccessFile(id, request)) { deny(response, id); return false; } }
+                if (childRoute) continue;
+            }
             boolean ownerRequired = entry.getValue();
             boolean allowed = ownerRequired
                     ? (path.contains("/events/") && entry.getKey().equals("id")
@@ -106,10 +118,14 @@ public class AuthInterceptor implements HandlerInterceptor {
                         ? access.canAccessGroup(id, request)
                         : access.canAccessEvent(id, request));
             if (!allowed) {
-                response.sendRedirect("/?denied=" + id);
+                deny(response, id);
                 return false;
             }
         }
         return true;
+    }
+
+    private void deny(HttpServletResponse response, Long id) throws Exception {
+        response.sendRedirect("/?denied=" + id);
     }
 }
