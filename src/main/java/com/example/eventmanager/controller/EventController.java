@@ -158,6 +158,13 @@ public class EventController {
         model.addAttribute("groupsByEvent", groupsByEvent);
     }
 
+    /** Calendar date for a task: due date if set, else start date, else null. */
+    private java.time.LocalDate calendarDate(Task t) {
+        if (t.getDueDateTime() != null) return t.getDueDateTime().toLocalDate();
+        if (t.getStartDateTime() != null) return t.getStartDateTime().toLocalDate();
+        return null;
+    }
+
     /** Calendar grid model for a month (Sunday-first). */
     private void calendarModel(Model model, String month, List<Task> tasks) {
         java.time.YearMonth calMonth;
@@ -168,8 +175,9 @@ public class EventController {
         }
         java.util.Map<java.time.LocalDate, List<Task>> byDate = new java.util.LinkedHashMap<>();
         for (Task t : tasks) {
-            if (t.getDueDateTime() == null) continue;
-            byDate.computeIfAbsent(t.getDueDateTime().toLocalDate(), k -> new ArrayList<>()).add(t);
+            java.time.LocalDate cd = calendarDate(t);
+            if (cd == null) continue;
+            byDate.computeIfAbsent(cd, k -> new ArrayList<>()).add(t);
         }
         record CalDay(java.time.LocalDate date, List<Task> dueTasks) {}
         List<CalDay> calendarDays = new ArrayList<>();
@@ -494,7 +502,7 @@ public class EventController {
             for (int i = 0; i < 7; i++) {
                 LocalDate d = weekStart.plusDays(i);
                 List<Task> dt = tasks.stream()
-                        .filter(t -> t.getDueDateTime() != null && t.getDueDateTime().toLocalDate().equals(d))
+                        .filter(t -> calendarDate(t) != null && calendarDate(t).equals(d))
                         .toList();
                 weekDays.add(new WeekDay(d, dt));
             }
@@ -503,8 +511,8 @@ public class EventController {
             model.addAttribute("weekEnd", weekStart.plusDays(6));
         } else if (view.equals("list")) {
             model.addAttribute("listTasks", tasks.stream()
-                    .filter(t -> t.getDueDateTime() != null)
-                    .sorted(Comparator.comparing(Task::getDueDateTime))
+                    .filter(t -> calendarDate(t) != null)
+                    .sorted(Comparator.comparing(t -> t.getDueDateTime() != null ? t.getDueDateTime() : t.getStartDateTime()))
                     .toList());
         } else {
             calendarModel(model, (month != null && month.matches("\\d{4}-\\d{2}")) ? month : null, tasks);

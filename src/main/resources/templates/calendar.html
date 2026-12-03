@@ -58,7 +58,7 @@
                 <span class="cal-num" th:text="${d.date.dayOfMonth}">1</span>
                 <a th:each="t : ${d.dueTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}"
                    class="cal-event"
-                   th:title="${t.title} + ' — ' + ${t.group.name} + ' — ' + ${#temporals.format(t.dueDateTime, 'd MMM HH:mm')}"
+                   th:title="${t.title} + ' — ' + ${t.group.name} + (${t.dueDateTime != null} ? ' — due ' + ${#temporals.format(t.dueDateTime, 'd MMM HH:mm')} : ' — starts ' + ${#temporals.format(t.startDateTime, 'd MMM')})"
                    th:classappend="${t.status.name() == 'DONE'} ? 'done' : (${t.overdue} ? 'overdue' : (${t.priority.name() == 'HIGH'} ? 'high' : (${t.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
                    th:text="${t.title}">task</a>
                 <span th:if="${d.dueTasks.size()} > 2" style="font-size:9.5px;color:var(--taupe);padding:2px 6px;display:block"
@@ -79,7 +79,7 @@
                class="cal-event"
                th:title="${t.title} + ' — ' + ${t.group.name}"
                th:classappend="${t.status.name() == 'DONE'} ? 'done' : (${t.overdue} ? 'overdue' : (${t.priority.name() == 'HIGH'} ? 'high' : (${t.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
-               th:text="${#temporals.format(t.dueDateTime, 'HH:mm')} + ' ' + ${t.title}">task</a>
+               th:text="${t.dueDateTime != null ? #temporals.format(t.dueDateTime, 'HH:mm') + ' ' + t.title : t.title}">task</a>
             <span th:if="${d.dueTasks.isEmpty()}" style="font-size:10.5px;color:var(--taupe-light);padding:6px">—</span>
         </div>
     </div>
@@ -88,8 +88,8 @@
     <div th:if="${view == 'list'}" class="card" style="overflow:hidden">
         <a th:each="t : ${listTasks}" th:href="@{/groups/{gid}(gid=${t.group.id})}" class="list-row" style="text-decoration:none;color:inherit">
             <div class="list-date">
-                <span th:text="${#temporals.format(t.dueDateTime, 'd MMM')}">date</span>
-                <span th:text="${#temporals.format(t.dueDateTime, 'EEEE')}">day</span>
+                <span th:text="${t.dueDateTime != null} ? ${#temporals.format(t.dueDateTime, 'd MMM')} : ${#temporals.format(t.startDateTime, 'd MMM')} + ' (start)'">date</span>
+                <span th:text="${t.dueDateTime != null} ? ${#temporals.format(t.dueDateTime, 'EEEE')} : ${#temporals.format(t.startDateTime, 'EEEE')}">day</span>
             </div>
             <div class="list-title">
                 <span th:text="${t.title}">task</span>

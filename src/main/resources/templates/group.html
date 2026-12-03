@@ -351,7 +351,7 @@
                 <div th:if="${d.date != null}">
                     <span class="cal-num" th:text="${d.date.dayOfMonth}">1</span>
                     <a th:each="t : ${d.dueTasks}" th:href="@{'#task-' + ${t.id}}"
-                       th:title="${t.title} + ' — ' + ${#temporals.format(t.dueDateTime, 'd MMM HH:mm')}"
+                       th:title="${t.title} + (${t.dueDateTime != null} ? ' — due ' + ${#temporals.format(t.dueDateTime, 'd MMM HH:mm')} : ' — starts ' + ${#temporals.format(t.startDateTime, 'd MMM')})"
                        class="cal-event"
                        th:classappend="${t.status.name() == 'DONE'} ? 'done' : (${t.overdue} ? 'overdue' : (${t.priority.name() == 'HIGH'} ? 'high' : (${t.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
                        th:text="${t.title}">task</a>
