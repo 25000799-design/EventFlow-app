@@ -38,7 +38,9 @@
                 <span class="ev-dot"
                       th:classappend="${eventStatus != null and eventStatus[ev.id] != null} ? ${eventStatus[ev.id]} : 'upcoming'"></span>
                 <span class="ev-name" th:text="${ev.name}">Event</span>
-                <span class="badge" th:text="${groupCounts != null and groupCounts[ev.id] != null} ? ${groupCounts[ev.id]} : 0">0</span>
+                <span class="badge" th:if="${groupCounts != null and groupCounts[ev.id] != null and groupCounts[ev.id] > 0}"
+                      th:title="${groupCounts[ev.id]} + ' divisions'"
+                      th:text="${groupCounts[ev.id]} + ' div'">3 div</span>
             </button>
             <div class="event-children"
                   th:classappend="${activeEventId != null and activeEventId == ev.id} ? 'open' : ''">
