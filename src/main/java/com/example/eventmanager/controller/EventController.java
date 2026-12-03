@@ -655,14 +655,21 @@ public class EventController {
             flash(ra, "Task title is required.");
             return "redirect:/groups/" + groupId;
         }
+        LocalDateTime start = parseDateTime(startDate, startTime, null);
+        LocalDateTime due = parseDateTime(dueDate, dueTime);
+        String dateError = validateDateOrder(start, due);
+        if (dateError != null) {
+            flash(ra, dateError);
+            return "redirect:/groups/" + groupId;
+        }
         Task t = new Task();
         t.setTitle(title.trim());
         t.setDescription(description);
         t.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
         t.setPriority(priority);
         t.setStatus(status);
-        t.setStartDateTime(parseDateTime(startDate, startTime, null));
-        t.setDueDateTime(parseDateTime(dueDate, dueTime));
+        t.setStartDateTime(start);
+        t.setDueDateTime(due);
         t.setAttachmentName(attachmentName);
         t.setGroup(g);
         taskRepo.save(t);
@@ -683,20 +690,26 @@ public class EventController {
                              @RequestParam(required = false) String dueTime,
                              @RequestParam(required = false) String attachmentName,
                              RedirectAttributes ra) {
-        taskRepo.findById(id).ifPresent(t -> {
-            t.setTitle(title.trim());
-            t.setDescription(description);
-            t.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
-            t.setPriority(priority);
-            t.setStatus(status);
-            t.setStartDateTime(parseDateTime(startDate, startTime, null));
-            t.setDueDateTime(parseDateTime(dueDate, dueTime));
-            t.setAttachmentName(attachmentName);
-            taskRepo.save(t);
-            flash(ra, "Task updated.");
-        });
-        Task t = taskRepo.findById(id).orElse(null);
-        return t != null ? "redirect:/groups/" + t.getGroup().getId() : "redirect:/";
+        Task existing = taskRepo.findById(id).orElse(null);
+        if (existing == null) return "redirect:/";
+        LocalDateTime start = parseDateTime(startDate, startTime, null);
+        LocalDateTime due = parseDateTime(dueDate, dueTime);
+        String dateError = validateDateOrder(start, due);
+        if (dateError != null) {
+            flash(ra, dateError);
+            return "redirect:/groups/" + existing.getGroup().getId();
+        }
+        existing.setTitle(title.trim());
+        existing.setDescription(description);
+        existing.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
+        existing.setPriority(priority);
+        existing.setStatus(status);
+        existing.setStartDateTime(start);
+        existing.setDueDateTime(due);
+        existing.setAttachmentName(attachmentName);
+        taskRepo.save(existing);
+        flash(ra, "Task updated.");
+        return "redirect:/groups/" + existing.getGroup().getId();
     }
 
     @PostMapping("/tasks/{id}/status")
@@ -859,6 +872,14 @@ public class EventController {
 
     private LocalDateTime parseDateTime(String date, String time) {
         return parseDateTime(date, time, "23:59");
+    }
+
+    /** Returns an error message if start is after due (both present), else null. */
+    private String validateDateOrder(LocalDateTime start, LocalDateTime due) {
+        if (start != null && due != null && start.isAfter(due)) {
+            return "Start date can't be after the due date — task not saved.";
+        }
+        return null;
     }
 
     private LocalDateTime parseDateTime(String date, String time, String defaultTime) {
