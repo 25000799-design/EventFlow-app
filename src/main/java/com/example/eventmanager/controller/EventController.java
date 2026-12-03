@@ -334,25 +334,66 @@ public class EventController {
         final int PX_PER_DAY = 26;
         int trackWidthPx = (int) (totalDays * PX_PER_DAY);
 
-        record GanttTask(Task task, LocalDateTime start, LocalDateTime end, int leftPx, int widthPx) {}
+        // One coloured segment per run of days, per task:
+        //   yellow = active (start .. day before due)
+        //   red    = overdue (due .. day before completion, while incomplete or completed late)
+        //   green  = completed (completion date onward — bar stops there)
+        // Days before start render no bar.
+        record Segment(int leftPx, int widthPx, String color) {}
+        record GanttTask(Task task, LocalDateTime start, LocalDateTime end, List<Segment> segments) {}
+        LocalDate today = LocalDate.now();
         List<GanttTask> bars = new ArrayList<>();
         for (Task t : shown) {
-            LocalDateTime start = t.chartStart();
-            LocalDateTime end = t.getDueDateTime();
-            if (start == null && end == null) continue;
-            if (start == null) start = min;
-            if (end == null) end = max;
-            if (end.isBefore(start)) {
-                LocalDateTime tmp = start;
-                start = end;
-                end = tmp;
+            LocalDateTime startLdt = t.chartStart();
+            LocalDateTime endLdt = t.getDueDateTime();
+            if (startLdt == null && endLdt == null) continue;
+            if (startLdt == null) startLdt = min;
+            if (endLdt == null) endLdt = max;
+            if (endLdt.isBefore(startLdt)) {
+                LocalDateTime tmp = startLdt;
+                startLdt = endLdt;
+                endLdt = tmp;
             }
-            long fromStart = Duration.between(min, start).toDays();
-            long lenDays = Math.max(1, Duration.between(start, end.plusDays(1).withHour(0).withMinute(0)).toDays());
-            int left = (int) (fromStart * PX_PER_DAY);
-            int width = (int) (lenDays * PX_PER_DAY);
-            width = Math.max(width, PX_PER_DAY);  // single-day tasks occupy their day cell
-            bars.add(new GanttTask(t, start, end, left, width));
+            LocalDate startDay = startLdt.toLocalDate();
+            LocalDate dueDay = endLdt.toLocalDate();
+            LocalDate completionDay = t.getCompletedAt();
+            boolean done = t.getStatus() == Task.Status.DONE && completionDay != null;
+
+            // incomplete tasks only colour days that have actually happened (up to today);
+            // completed tasks colour from start to the recorded completion date.
+            LocalDate lastDay = done ? completionDay : today;
+
+            // walk day by day, grouping consecutive same-colour days into segments
+            List<Segment> segments = new ArrayList<>();
+            String currentColor = null;
+            int runStart = 0;
+            for (LocalDate d = startDay; !d.isAfter(lastDay); d = d.plusDays(1)) {
+                String color;
+                if (done && !d.isBefore(completionDay)) {
+                    color = "green";                       // completed: green from completion date
+                } else if (!d.isBefore(dueDay)) {
+                    color = "red";                         // due date reached, still not completed
+                } else {
+                    color = "yellow";                      // active window
+                }
+                int dayIndex = (int) java.time.temporal.ChronoUnit.DAYS.between(min.toLocalDate(), d);
+                int px = (int) (dayIndex * PX_PER_DAY);
+                if (currentColor == null) {
+                    currentColor = color;
+                    runStart = px;
+                } else if (!color.equals(currentColor)) {
+                    segments.add(new Segment(runStart, px - runStart, currentColor));
+                    currentColor = color;
+                    runStart = px;
+                }
+            }
+            if (currentColor != null) {
+                int endPx = (int) (java.time.temporal.ChronoUnit.DAYS.between(min.toLocalDate(), lastDay) + 1) * PX_PER_DAY;
+                segments.add(new Segment(runStart, Math.max(PX_PER_DAY, endPx - runStart), currentColor));
+            }
+            // nothing has happened yet (starts in the future, or due already but not started?
+            // a task with no elapsed days gets no bar)
+            bars.add(new GanttTask(t, startLdt, endLdt, segments));
         }
 
         // month header cells at true pixel widths; first cell starts at day 0
@@ -878,6 +919,12 @@ public class EventController {
         existing.setAssignee(assigneeId != null ? memberRepo.findById(assigneeId).orElse(null) : null);
         existing.setPriority(priority);
         existing.setStatus(status);
+        // keep completion date in sync when status is set via the edit form
+        if (status == Task.Status.DONE) {
+            if (existing.getCompletedAt() == null) existing.setCompletedAt(LocalDate.now());
+        } else {
+            existing.setCompletedAt(null);
+        }
         existing.setStartDateTime(start);
         existing.setDueDateTime(due);
         existing.setAttachmentName(attachmentName);
@@ -890,6 +937,12 @@ public class EventController {
     public String setStatus(@PathVariable Long id, @RequestParam Task.Status status, RedirectAttributes ra) {
         taskRepo.findById(id).ifPresent(t -> {
             t.setStatus(status);
+            // record/clear the completion date with the checkbox state
+            if (status == Task.Status.DONE) {
+                if (t.getCompletedAt() == null) t.setCompletedAt(LocalDate.now());
+            } else {
+                t.setCompletedAt(null);
+            }
             taskRepo.save(t);
         });
         Task t = taskRepo.findById(id).orElse(null);

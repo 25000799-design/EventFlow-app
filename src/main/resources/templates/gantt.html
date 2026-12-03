@@ -41,10 +41,10 @@
                th:text="${g.name}">Division</a>
         </div>
         <div class="legend">
-            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> High / Overdue</span>
-            <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
-            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
-            <span class="key"><span class="swatch" style="background:var(--beige);box-shadow:inset 0 0 0 1px var(--taupe-light)"></span> Completed</span>
+            <span class="key"><span class="swatch" style="background:#5E7A54"></span> Completed</span>
+            <span class="key"><span class="swatch" style="background:#D9B93B"></span> Ongoing</span>
+            <span class="key"><span class="swatch" style="background:#C3453D"></span> Overdue / Not completed</span>
+            <span class="key"><span class="swatch" style="background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)"></span> Today</span>
         </div>
     </div>
 
@@ -81,12 +81,13 @@
                         <div th:each="m : ${monthCells}" class="g-gridline" th:style="'left:' + ${m.leftPx} + 'px'"></div>
                         <!-- today marker -->
                         <div th:if="${todayPx >= 0}" class="g-today" th:style="'left:' + ${todayPx} + 'px'"></div>
-                        <!-- bar -->
-                        <a th:href="@{/groups/{gid}(gid=${g.id})}"
-                           class="g-bar"
-                           th:classappend="${b.task.status.name() == 'DONE'} ? 'completed' : (${b.task.overdue} ? 'overdue' : (${b.task.priority.name() == 'HIGH'} ? 'high' : (${b.task.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
-                           th:style="'left:' + ${b.leftPx} + 'px;width:' + ${b.widthPx} + 'px'"
-                           th:title="${b.task.title} + ' · ' + ${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM yyyy')} + (${b.task.assignee != null} ? ' · ' + ${b.task.assignee.name} : '')"></a>
+                        <!-- bar: one segment per colour run (yellow=ongoing, red=overdue, green=completed) -->
+                        <a th:href="@{/groups/{gid}(gid=${g.id})}" class="g-bar-group"
+                           th:title="${b.task.title} + ' · ' + ${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM yyyy')} + (${b.task.assignee != null} ? ' · ' + ${b.task.assignee.name} : '') + (${b.task.completedAt != null} ? ' · completed ' + ${#temporals.format(b.task.completedAt, 'd MMM yyyy')} : '')">
+                            <span th:each="seg : ${b.segments}" class="g-seg"
+                                  th:classappend="'seg-' + ${seg.color}"
+                                  th:style="'left:' + ${seg.leftPx} + 'px;width:' + ${seg.widthPx} + 'px'"></span>
+                        </a>
                     </div>
                 </div>
             </th:block>

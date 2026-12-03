@@ -1,6 +1,7 @@
 package com.example.eventmanager.model;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -31,6 +32,9 @@ public class Task {
     private LocalDateTime dueDateTime;
 
     private LocalDateTime startDateTime;
+
+    /** Date the task was marked complete (set/cleared with the status). */
+    private LocalDate completedAt;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "group_id")
@@ -67,6 +71,9 @@ public class Task {
 
     public LocalDateTime getStartDateTime() { return startDateTime; }
     public void setStartDateTime(LocalDateTime startDateTime) { this.startDateTime = startDateTime; }
+
+    public LocalDate getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDate completedAt) { this.completedAt = completedAt; }
 
     public GroupDivision getGroup() { return group; }
     public void setGroup(GroupDivision group) { this.group = group; }
