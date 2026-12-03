@@ -270,9 +270,14 @@ public class EventController {
                 .orElse(event.getEventDate() != null ? event.getEventDate().atStartOfDay() : now.plusDays(14));
         max = max.plusDays(1).withHour(0).withMinute(0);
         if (!min.isBefore(max)) max = min.plusDays(7);
-        long totalMinutes = Duration.between(min, max).toMinutes();
+        long totalDays = Math.max(1, Duration.between(min, max).toDays());
 
-        record GanttTask(Task task, LocalDateTime start, LocalDateTime end, int leftPct, int widthPct) {}
+        // Fixed-scale timeline: pixels per day, so far tasks never squeeze the chart.
+        // The track scrolls horizontally; each month header cell is a real-width block.
+        final int PX_PER_DAY = 26;
+        int trackWidthPx = (int) (totalDays * PX_PER_DAY);
+
+        record GanttTask(Task task, LocalDateTime start, LocalDateTime end, int leftPx, int widthPx) {}
         List<GanttTask> bars = new ArrayList<>();
         for (Task t : shown) {
             LocalDateTime start = t.chartStart();
@@ -285,19 +290,16 @@ public class EventController {
                 start = end;
                 end = tmp;
             }
-            long fromStart = Duration.between(min, start).toMinutes();
-            long len = Duration.between(start, end).toMinutes();
-            int left = totalMinutes <= 0 ? 0 : (int) Math.round(fromStart * 100.0 / totalMinutes);
-            // single-day tasks get a visible minimum width
-            int width = totalMinutes <= 0 ? 0 : (int) Math.round(len * 100.0 / totalMinutes);
-            width = Math.max(width, 2);
-            if (width > 100) width = 100;
-            left = Math.max(0, Math.min(98, left));
+            long fromStart = Duration.between(min, start).toDays();
+            long lenDays = Math.max(1, Duration.between(start, end.plusDays(1).withHour(0).withMinute(0)).toDays());
+            int left = (int) (fromStart * PX_PER_DAY);
+            int width = (int) (lenDays * PX_PER_DAY);
+            width = Math.max(width, PX_PER_DAY);  // single-day tasks occupy their day cell
             bars.add(new GanttTask(t, start, end, left, width));
         }
 
-        // month header cells — first cell clamps to left 0, narrow slivers are skipped
-        record MonthCell(String label, int leftPct, int widthPct) {}
+        // month header cells at true pixel widths; first cell starts at day 0
+        record MonthCell(String label, int leftPx, int widthPx) {}
         List<MonthCell> monthCells = new ArrayList<>();
         java.time.LocalDate cursor = min.toLocalDate().withDayOfMonth(1);
         while (!cursor.isAfter(max.toLocalDate())) {
@@ -305,19 +307,20 @@ public class EventController {
             java.time.LocalDate nextMonth = cursor.plusMonths(1).withDayOfMonth(1);
             java.time.LocalDate cellEnd = nextMonth.isAfter(max.toLocalDate()) ? max.toLocalDate()
                     : nextMonth.minusDays(1);
-            long cellMinutes = Duration.between(cellStart.atStartOfDay(), cellEnd.plusDays(1).atStartOfDay()).toMinutes();
-            int widthPct = (int) Math.round(cellMinutes * 100.0 / totalMinutes);
-            if (widthPct < 6) { cursor = nextMonth; continue; }  // too narrow to label meaningfully
-            long fromMin = Duration.between(min, cellStart.atStartOfDay()).toMinutes();
-            int leftPct = (int) Math.max(0, Math.round(fromMin * 100.0 / totalMinutes));
-            monthCells.add(new MonthCell(cursor.getMonth().getDisplayName(
-                    java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPct, widthPct));
+            long fromMin = Duration.between(min.toLocalDate().atStartOfDay(), cellStart.atStartOfDay()).toDays();
+            long cellDays = Duration.between(cellStart.atStartOfDay(), cellEnd.plusDays(1).atStartOfDay()).toDays();
+            int leftPx = (int) (fromMin * PX_PER_DAY);
+            int widthPx = (int) (cellDays * PX_PER_DAY);
+            if (widthPx >= 40) {  // only label months wide enough to read
+                monthCells.add(new MonthCell(cursor.getMonth().getDisplayName(
+                        java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPx, widthPx));
+            }
             cursor = nextMonth;
         }
 
-        int todayPct = -1;
+        int todayPx = -1;
         if (!now.isBefore(min) && !now.isAfter(max)) {
-            todayPct = (int) Math.round(Duration.between(min, now).toMinutes() * 100.0 / totalMinutes);
+            todayPx = (int) (Duration.between(min, now).toDays() * PX_PER_DAY);
         }
 
         sidebarModel(model, eventRepo.findAll());
@@ -338,7 +341,9 @@ public class EventController {
         model.addAttribute("minDate", min);
         model.addAttribute("maxDate", max);
         model.addAttribute("monthCells", monthCells);
-        model.addAttribute("todayPct", todayPct);
+        model.addAttribute("todayPx", todayPx);
+        model.addAttribute("trackWidthPx", trackWidthPx);
+        model.addAttribute("pxPerDay", PX_PER_DAY);
         model.addAttribute("dtFmt", DT_FMT);
         return "gantt";
     }

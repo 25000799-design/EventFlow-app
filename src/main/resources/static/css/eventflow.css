@@ -547,11 +547,11 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 }
 .gantt-label .g-name { font-size: 12.5px; font-weight: 600; color: var(--charcoal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gantt-label .g-dates { font-size: 10px; color: var(--taupe-light); }
-.gantt-track { flex: 1; border-bottom: 1px solid var(--beige-soft); position: relative; display: flex; align-items: center; padding: 10px 0; }
+.gantt-track { flex: 1; flex-shrink: 0; border-bottom: 1px solid var(--beige-soft); position: relative; display: flex; align-items: center; padding: 10px 0; }
 .gantt-head { background: var(--chocolate); position: sticky; top: 0; z-index: 7; }
 .gantt-head .gantt-label { background: var(--chocolate); border-right-color: rgba(255,255,255,0.12); color: var(--beige); }
 .gantt-head .month-cell { color: var(--gold-bright); font-family: 'Playfair Display', serif; font-size: 14px; }
-.month-cells { flex: 1; display: flex; position: relative; }
+.month-cells { flex: 1; display: block; position: relative; }
 
 .gantt-division-head {
     background: var(--beige-soft); font-size: 10.5px; font-weight: 700;

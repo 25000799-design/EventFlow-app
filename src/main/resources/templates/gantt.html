@@ -47,15 +47,15 @@
         </div>
     </div>
 
-    <!-- ============ GANTT CHART ============ -->
+    <!-- ============ GANTT CHART (fixed day scale, horizontal scroll) ============ -->
     <div class="gantt-shell" th:if="${!bars.isEmpty()}">
         <div class="gantt-scroll">
-            <!-- header row: sticky label + month cells -->
+            <!-- header row: sticky label + month cells at pixel positions -->
             <div class="gantt-row gantt-head">
                 <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
-                <div class="month-cells">
+                <div class="month-cells" th:style="'position:relative;width:' + ${trackWidthPx} + 'px'">
                     <div th:each="m : ${monthCells}" class="month-cell"
-                         th:style="'position:absolute;top:9px;left:' + ${m.leftPct} + '%;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E'"
+                         th:style="'position:absolute;top:9px;left:' + ${m.leftPx} + 'px;width:' + ${m.widthPx} + 'px;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E'"
                          th:text="${m.label}">Month</div>
                 </div>
             </div>
@@ -67,7 +67,7 @@
                         <span class="g-dates" style="margin-left:auto"
                               th:text="${groupTaskCounts != null and groupTaskCounts[g.id] != null} ? ${groupTaskCounts[g.id]} + ' tasks' : '0 tasks'">0 tasks</span>
                     </div>
-                    <div class="gantt-track"></div>
+                    <div class="gantt-track" th:style="'width:' + ${trackWidthPx} + 'px'"></div>
                 </div>
                 <div class="gantt-row" th:each="b : ${bars}" th:if="${b.task.group.id == g.id}">
                     <div class="gantt-label">
@@ -75,16 +75,16 @@
                         <span class="g-dates"
                               th:text="${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM')}">dates</span>
                     </div>
-                    <div class="gantt-track">
+                    <div class="gantt-track" th:style="'width:' + ${trackWidthPx} + 'px'">
                         <!-- faint month gridlines -->
-                        <div th:each="m : ${monthCells}" class="g-gridline" th:style="'left:' + ${m.leftPct} + '%'"></div>
+                        <div th:each="m : ${monthCells}" class="g-gridline" th:style="'left:' + ${m.leftPx} + 'px'"></div>
                         <!-- today marker -->
-                        <div th:if="${todayPct >= 0 and todayPct <= 100}" class="g-today" th:style="'left:' + ${todayPct} + '%'"></div>
+                        <div th:if="${todayPx >= 0}" class="g-today" th:style="'left:' + ${todayPx} + 'px'"></div>
                         <!-- bar -->
                         <a th:href="@{/groups/{gid}(gid=${g.id})}"
                            class="g-bar"
                            th:classappend="${b.task.status.name() == 'DONE'} ? 'completed' : (${b.task.overdue} ? 'overdue' : (${b.task.priority.name() == 'HIGH'} ? 'high' : (${b.task.priority.name() == 'MEDIUM'} ? 'medium' : 'low')))"
-                           th:style="'left:' + ${b.leftPct} + '%;width:' + ${b.widthPct} + '%'"
+                           th:style="'left:' + ${b.leftPx} + 'px;width:' + ${b.widthPx} + 'px'"
                            th:title="${b.task.title} + ' · ' + ${#temporals.format(b.start, 'd MMM')} + ' → ' + ${#temporals.format(b.end, 'd MMM yyyy')} + (${b.task.assignee != null} ? ' · ' + ${b.task.assignee.name} : '')"></a>
                     </div>
                 </div>
@@ -100,9 +100,17 @@
     </div>
 
     <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
-        Tip: task names stay pinned as you scroll horizontally, and the date header remains visible while browsing long timelines. Hover any bar for details; click it to open its division.
+        Timeline uses a fixed day scale — scroll horizontally to see later months (task names stay pinned). Hover any bar for details; click it to open its division.
     </p>
 </div>
+
+<script th:if="${todayPx != null and todayPx > 400}">
+    // on load, scroll the timeline to bring the TODAY marker into view
+    window.addEventListener('DOMContentLoaded', () => {
+        const scroller = document.querySelector('.gantt-scroll');
+        if (scroller) scroller.scrollLeft = Math.max(0, [[${todayPx}]] - 300);
+    });
+</script>
 
 <div th:replace="~{layout :: toast}"></div>
 <script th:replace="~{layout :: toastScript}"></script>
