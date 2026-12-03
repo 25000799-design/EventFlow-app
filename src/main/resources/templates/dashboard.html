@@ -313,12 +313,32 @@
         const input = document.getElementById("share-url");
         if (!input) return;
         input.select();
+        const showToast = (msg) => {
+            let el = document.getElementById('toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast';
+                el.className = 'toast';
+                el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#312019;color:#FFFDF9;border-left:3px solid #B99A65;border-radius:12px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(41,26,17,.25)';
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), 2800);
+        };
         navigator.clipboard.writeText(input.value).then(() => {
-            const btn = event.target;
-            const old = btn.textContent;
-            btn.textContent = "Copied!";
-            setTimeout(() => btn.textContent = old, 1500);
-        }).catch(() => document.execCommand("copy"));
+            showToast('✓ Share link copied to clipboard');
+            const btn = event.target.closest('button');
+            if (btn) { const old = btn.textContent; btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = old, 1500); }
+        }).catch(() => {
+            try {
+                document.execCommand('copy');
+                showToast('✓ Share link copied to clipboard');
+            } catch (e) {
+                showToast('⚠ Copy blocked by the browser — select the link and copy manually');
+            }
+        });
     }
 </script>
 <script th:replace="~{layout :: toastScript}"></script>
