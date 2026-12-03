@@ -412,10 +412,12 @@ public class EventController {
                                  @RequestParam(defaultValue = "all") String filter,
                                  @RequestParam(defaultValue = "due") String sort,
                                  @RequestParam(required = false) String month,
+                                 @RequestParam(name = "toast", required = false) String toastParam,
                                  Model model) {
         GroupDivision group = groupRepo.findById(id).orElse(null);
         if (group == null) return "redirect:/";
         Event event = group.getEvent();
+        if (toastParam != null && !toastParam.isBlank()) model.addAttribute("toast", toastParam);
 
         List<Task> allTasks = new ArrayList<>(taskRepo.findByGroupId(group.getId()));
         Comparator<Task> sorter = switch (sort) {
