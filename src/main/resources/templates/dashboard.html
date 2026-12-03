@@ -147,10 +147,10 @@
                             <span style="color:var(--gold);font-size:15px">❧</span>
                         </div>
                         <div class="group-members" th:if="${!gs.group.members.isEmpty()}">
-                            <span th:each="m, mStat : ${gs.group.members}" class="avatar"
-                                  th:classappend="'c' + (${mStat.index} % 5 + 1)"
+                            <span th:each="m : ${gs.group.members}" class="avatar"
+                                  th:classappend="${m.colorClass()}"
                                   th:title="${m.name}"
-                                  th:text="${#strings.length(m.name) >= 2} ? ${#strings.toUpperCase(m.name.substring(0,2))} : ${#strings.toUpperCase(m.name)}">NN</span>
+                                  th:text="${m.initials()}">NN</span>
                         </div>
                         <div>
                             <div class="progress"><div class="progress-fill" th:style="'width:' + ${gs.pct} + '%'"></div></div>

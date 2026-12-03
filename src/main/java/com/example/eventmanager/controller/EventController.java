@@ -597,15 +597,41 @@ public class EventController {
     public String addMember(@PathVariable Long id, @RequestParam String name,
                             @RequestParam(required = false) String role,
                             @RequestParam(required = false) String contact,
+                            @RequestParam(required = false) String nickname,
+                            @RequestParam(defaultValue = "c1") String color,
                             RedirectAttributes ra) {
         groupRepo.findById(id).ifPresent(g -> {
             TeamMember m = new TeamMember(name.trim(), role);
             m.setContact(contact);
+            if (nickname != null && !nickname.isBlank()) m.setNickname(nickname.trim());
+            if (color != null && color.matches("c[1-5]")) m.setColor(color);
             m.setGroup(g);
             memberRepo.save(m);
         });
         flash(ra, "Member added.");
         return "redirect:/groups/" + id;
+    }
+
+    @PostMapping("/members/{id}/edit")
+    public String editMember(@PathVariable Long id,
+                             @RequestParam String name,
+                             @RequestParam(required = false) String role,
+                             @RequestParam(required = false) String contact,
+                             @RequestParam(required = false) String nickname,
+                             @RequestParam(required = false) String color,
+                             RedirectAttributes ra) {
+        TeamMember m = memberRepo.findById(id).orElse(null);
+        if (m != null) {
+            m.setName(name.trim());
+            m.setRole(role);
+            m.setContact(contact);
+            m.setNickname((nickname != null && !nickname.isBlank()) ? nickname.trim() : null);
+            if (color != null && color.matches("c[1-5]")) m.setColor(color);
+            memberRepo.save(m);
+            flash(ra, "Member updated.");
+            return "redirect:/groups/" + m.getGroup().getId();
+        }
+        return "redirect:/";
     }
 
     @PostMapping("/members/{id}/delete")

@@ -100,8 +100,8 @@
             <div class="hide-md">
                 <span class="pill pill-overdue" th:if="${t.overdue}">Overdue</span>
             </div>
-            <div><span class="avatar" th:classappend="'c' + (${t.id} % 5 + 1)"
-                       th:text="${t.assignee != null and #strings.length(t.assignee.name) >= 2} ? ${#strings.toUpperCase(t.assignee.name.substring(0,2))} : '—'"
+            <div><span class="avatar" th:classappend="${t.assignee != null} ? ${t.assignee.colorClass()} : 'c4'"
+                       th:text="${t.assignee != null} ? ${t.assignee.initials()} : '—'"
                        th:title="${t.assignee != null} ? ${t.assignee.name} : 'Unassigned'">NN</span></div>
         </a>
         <div class="empty" th:if="${listTasks.isEmpty()}">

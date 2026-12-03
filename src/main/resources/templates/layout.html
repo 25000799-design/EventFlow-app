@@ -97,13 +97,15 @@
 
 <!-- ============ TASK STATUS CHIP ============ -->
 <span th:fragment="statusChip(status)" class="chip"
-      th:classappend="${status == 'DONE'} ? 'chip-done' : (${status == 'IN_PROGRESS'} ? 'chip-inprogress' : 'chip-todo')"
-      th:text="${status == 'DONE'} ? '✓ Done' : (${status == 'IN_PROGRESS'} ? '◐ In Progress' : '○ To Do')">Done</span>
+      th:with="s=${status?.name()}"
+      th:classappend="${s == 'DONE'} ? 'chip-done' : (${s == 'IN_PROGRESS'} ? 'chip-inprogress' : 'chip-todo')"
+      th:text="${s == 'DONE'} ? '✓ Done' : (${s == 'IN_PROGRESS'} ? '◐ In Progress' : '○ To Do')">Done</span>
 
 <!-- ============ PRIORITY CHIP ============ -->
 <span th:fragment="priorityChip(priority)" class="chip"
-      th:classappend="${priority == 'HIGH'} ? 'chip-high' : (${priority == 'MEDIUM'} ? 'chip-medium' : 'chip-low')"
-      th:text="${priority == 'HIGH'} ? '⚠ High' : (${priority == 'MEDIUM'} ? '◆ Medium' : '· Low')">High</span>
+      th:with="p=${priority?.name()}"
+      th:classappend="${p == 'HIGH'} ? 'chip-high' : (${p == 'MEDIUM'} ? 'chip-medium' : 'chip-low')"
+      th:text="${p == 'HIGH'} ? '⚠ High' : (${p == 'MEDIUM'} ? '◆ Medium' : '· Low')">High</span>
 
 <!-- ============ DEADLINE PILL (task) ============ -->
 <span th:fragment="deadlinePill(task)"
