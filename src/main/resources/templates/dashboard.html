@@ -112,7 +112,7 @@
                     <div class="field" style="grid-column:span 2"><label>Description</label><textarea name="description" rows="2" th:text="${currentEvent.description}"></textarea></div>
                     <div style="display:flex;gap:10px;grid-column:span 2">
                         <button class="btn btn-primary">Save Changes</button>
-                        <button type="submit" formaction="@{/events/{id}/delete(id=${currentEvent.id})}" formmethod="post"
+                        <button type="submit" th:formaction="@{/events/{id}/delete(id=${currentEvent.id})}" formmethod="post"
                                 class="btn btn-danger" onclick="return confirm('Delete this event with all groups, tasks and files?')">🗑 Delete Event</button>
                     </div>
                 </form>

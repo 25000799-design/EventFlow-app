@@ -82,7 +82,7 @@
                         </select></div>
                     <div style="display:flex;gap:10px;margin-top:12px">
                         <button class="btn btn-primary" style="flex:1">Save</button>
-                        <button type="submit" formaction="@{/groups/{id}/delete(id=${group.id})}" formmethod="post"
+                        <button type="submit" th:formaction="@{/groups/{id}/delete(id=${group.id})}" formmethod="post"
                                 class="btn btn-danger" onclick="return confirm('Delete this group with all its tasks, responsibilities and files?')">Delete</button>
                     </div>
                 </form>
