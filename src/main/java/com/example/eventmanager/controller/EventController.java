@@ -341,8 +341,14 @@ public class EventController {
                 .map(Task::getDueDateTime)
                 .filter(java.util.Objects::nonNull)
                 .max(Comparator.naturalOrder())
-                .orElse(event.getEventDate() != null ? event.getEventDate().atStartOfDay() : now.plusDays(14));
-        max = max.plusDays(1).withHour(0).withMinute(0);
+                .orElse(LocalDateTime.MIN);
+        // the timeline always reaches the event's own date, plus a small tail
+        // after the last due date so the final month renders fully
+        if (event.getEventDate() != null) {
+            LocalDateTime evEnd = event.getEventDate().atTime(23, 59);
+            if (evEnd.isAfter(max)) max = evEnd;
+        }
+        max = max.plusDays(4);
         if (!min.isBefore(max)) max = min.plusDays(7);
         long totalDays = Math.max(1, Duration.between(min, max).toDays());
 
@@ -429,7 +435,8 @@ public class EventController {
             long cellDays = Duration.between(cellStart.atStartOfDay(), cellEnd.plusDays(1).atStartOfDay()).toDays();
             int leftPx = (int) (fromMin * PX_PER_DAY);
             int widthPx = (int) (cellDays * PX_PER_DAY);
-            if (widthPx >= 40) {  // only label months wide enough to read
+            boolean isFinalMonth = nextMonth.isAfter(max.toLocalDate());
+            if (widthPx >= 40 || isFinalMonth) {  // skip slivers, but always label the last month
                 monthCells.add(new MonthCell(cursor.getMonth().getDisplayName(
                         java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPx, widthPx));
             }
