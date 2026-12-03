@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline · EventFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/eventflow.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        chocolate: '#312019',
+                        coffee: '#6F4E37',
+                        cream: '#F5F0E8',
+                        ivory: '#FFFDF9',
+                        maroon: '#713C46',
+                        taupe: '#9C8B7A',
+                        beige: '#E9E0D4',
+                        charcoal: '#292624',
+                        gold: '#B99A65'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"DM Sans"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
+
+<div class="mobile-bar">
+    <button onclick="toggleSidebar()" style="font-size:20px;color:inherit">☰</button>
+    <span style="font-family:'Playfair Display',serif;font-size:17px">EventFlow</span>
+    <span style="width:20px"></span>
+</div>
+<div id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(37,23,17,.5);z-index:45;display:none" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="app-sidebar">
+
+    <!-- Brand -->
+    <div class="brand">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <!-- Main menu -->
+    <div class="sidebar-scroll">
+        <p class="nav-label">Main Menu</p>
+        <a href="/"
+           class="nav-item">
+            <span class="icon">◈</span> My Events
+        </a>
+
+        <p class="nav-label">My Events</p>
+
+        
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot live"></span>
+                <span class="ev-name">Annual University Gala 2027</span>
+                <span class="badge">2</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/1"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/1/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/1/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/1"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/2"
+                   class="child"><span>·</span>&nbsp;<span>Publicity</span></a>
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot live"></span>
+                <span class="ev-name">Charity Fundraising Night</span>
+                <span class="badge">3</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/2"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/2/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/2/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/4"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/5"
+                   class="child"><span>·</span>&nbsp;<span>Publicity</span></a><a href="/groups/6"
+                   class="child"><span>·</span>&nbsp;<span>Sponsorship</span></a>
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">tazboot</span>
+                <span class="badge">0</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/97"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/97/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/97/calendar"
+                   class="child page-link">▦ Calendar</a>
+                
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle open"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">University Technology Night</span>
+                <span class="badge">3</span>
+            </button>
+            <div class="event-children open">
+                <a href="/events/130"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/130/gantt"
+                   class="child page-link active">▤ Timeline</a>
+                <a href="/events/130/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/131"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/132"
+                   class="child"><span>·</span>&nbsp;<span>Publicity</span></a><a href="/groups/130"
+                   class="child"><span>·</span>&nbsp;<span>Technical</span></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom -->
+    <div class="sidebar-foot">
+        <div class="foot-avatar">A</div>
+        <div class="foot-meta">
+            <div class="foot-name">Aisya Rahman</div>
+            <div class="foot-role">Event Director</div>
+        </div>
+    </div>
+</aside>
+
+<div class="page">
+
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" href="/">My Events</a> <span>›</span>
+                <a class="crumb" href="/events/130">University Technology Night</a> <span>›</span> Timeline
+            </p>
+            <h1 class="page-title">Event Timeline</h1>
+            <p class="page-sub">
+                Auto-generated from division tasks · <span>7</span> tasks ·
+                <span>10 Feb</span> →
+                <span>19 Mar 2027</span>
+            </p>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" href="/events/130/calendar">▦ Calendar</a>
+            <a class="btn btn-gold" href="/events/130">◈ Overview</a>
+        </div>
+    </div>
+
+    <!-- ============ DIVISION FILTERS ============ -->
+    <div class="view-bar">
+        <div class="filter-bar">
+            <a class="filter-btn active" href="/events/130/gantt">All Divisions</a>
+            <a class="filter-btn"
+               href="/events/130/gantt?division=131">Logistics</a><a class="filter-btn"
+               href="/events/130/gantt?division=132">Publicity</a><a class="filter-btn"
+               href="/events/130/gantt?division=130">Technical</a>
+        </div>
+        <div class="legend">
+            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> High / Overdue</span>
+            <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+            <span class="key"><span class="swatch" style="background:var(--beige);box-shadow:inset 0 0 0 1px var(--taupe-light)"></span> Completed</span>
+        </div>
+    </div>
+
+    <!-- ============ GANTT CHART ============ -->
+    <div class="gantt-shell">
+        <div class="gantt-scroll">
+            <!-- header row: sticky label + month cells -->
+            <div class="gantt-row gantt-head">
+                <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
+                <div class="month-cells">
+                    <div class="month-cell"
+                         style="position:absolute;top:9px;left:-3%;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E">February 2027</div>
+                    <div class="month-cell"
+                         style="position:absolute;top:9px;left:50%;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E">March 2027</div>
+                </div>
+            </div>
+
+            
+                <div class="gantt-row gantt-division-head">
+                    <div class="gantt-label">
+                        <span>Logistics</span>
+                        <span class="g-dates" style="margin-left:auto">2 tasks</span>
+                    </div>
+                    <div class="gantt-track"></div>
+                </div>
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Book Innovation Hall</span>
+                        <span class="g-dates">10 Feb → 10 Feb</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/131"
+                           class="g-bar high"
+                           style="left:0%;width:2%"
+                           title="Book Innovation Hall · 10 Feb → 10 Feb 2027"></a>
+                    </div>
+                </div>
+                
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Design registration flow</span>
+                        <span class="g-dates">5 Mar → 5 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/131"
+                           class="g-bar low"
+                           style="left:64%;width:2%"
+                           title="Design registration flow · 5 Mar → 5 Mar 2027 · Arjun Patel"></a>
+                    </div>
+                </div>
+                
+                
+                
+                
+            
+                <div class="gantt-row gantt-division-head">
+                    <div class="gantt-label">
+                        <span>Publicity</span>
+                        <span class="g-dates" style="margin-left:auto">1 tasks</span>
+                    </div>
+                    <div class="gantt-track"></div>
+                </div>
+                
+                
+                
+                
+                
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Launch Instagram campaign</span>
+                        <span class="g-dates">15 Mar → 15 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/132"
+                           class="g-bar medium"
+                           style="left:92%;width:2%"
+                           title="Launch Instagram campaign · 15 Mar → 15 Mar 2027 · Sofia Iman"></a>
+                    </div>
+                </div>
+                
+            
+                <div class="gantt-row gantt-division-head">
+                    <div class="gantt-label">
+                        <span>Technical</span>
+                        <span class="g-dates" style="margin-left:auto">4 tasks</span>
+                    </div>
+                    <div class="gantt-track"></div>
+                </div>
+                
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Bad dates task</span>
+                        <span class="g-dates">1 Mar → 1 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/130"
+                           class="g-bar high"
+                           style="left:53%;width:2%"
+                           title="Bad dates task · 1 Mar → 1 Mar 2027"></a>
+                    </div>
+                </div>
+                
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Build demo station power plan</span>
+                        <span class="g-dates">1 Mar → 10 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/130"
+                           class="g-bar high"
+                           style="left:51%;width:26%"
+                           title="Build demo station power plan · 1 Mar → 10 Mar 2027 · Hafiz Rahman"></a>
+                    </div>
+                </div>
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Reversed dates task</span>
+                        <span class="g-dates">10 Mar → 10 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/130"
+                           class="g-bar high"
+                           style="left:78%;width:2%"
+                           title="Reversed dates task · 10 Mar → 10 Mar 2027"></a>
+                    </div>
+                </div>
+                
+                <div class="gantt-row">
+                    <div class="gantt-label">
+                        <span class="g-name">Test projector and sound system</span>
+                        <span class="g-dates">18 Mar → 18 Mar</span>
+                    </div>
+                    <div class="gantt-track">
+                        <!-- faint month gridlines -->
+                        <div class="g-gridline" style="left:-3%"></div>
+                        <div class="g-gridline" style="left:50%"></div>
+                        <!-- today marker -->
+                        
+                        <!-- bar -->
+                        <a href="/groups/130"
+                           class="g-bar medium"
+                           style="left:98%;width:2%"
+                           title="Test projector and sound system · 18 Mar → 18 Mar 2027 · Mei Ling"></a>
+                    </div>
+                </div>
+            
+        </div>
+    </div>
+
+    <!-- Empty state -->
+    
+
+    <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
+        Tip: task names stay pinned as you scroll horizontally, and the date header remains visible while browsing long timelines. Hover any bar for details; click it to open its division.
+    </p>
+</div>
+
+
+
+<script>
+    function toggleSidebar() {
+        const sb = document.getElementById('app-sidebar');
+        const ov = document.getElementById('sidebar-overlay');
+        if (sb && ov) { sb.classList.toggle('mobile-open'); ov.classList.toggle('show'); }
+    }
+    function toggleEvent(btn) {
+        btn.classList.toggle('open');
+        btn.nextElementSibling.classList.toggle('open');
+    }
+    function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
+
+    // ---- only one popover/edit form open at a time ----
+    // opening any <details> closes all other open ones on the page,
+    // so edit boxes never stack over each other or cover other buttons
+    document.addEventListener('toggle', (e) => {
+        if (!e.target.open) return;
+        document.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true);
+
+    // ---- centered modal dialogs ----
+    function openModal(id) {
+        closeModal();
+        const m = document.getElementById(id);
+        if (m) { m.classList.add('show'); document.body.style.overflow = 'hidden'; }
+    }
+    function closeModal() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
+        document.body.style.overflow = '';
+    }
+    // close on backdrop click and Escape
+    document.addEventListener('click', (e) => {
+        if (e.target.classList && e.target.classList.contains('modal-backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ---- scroll preservation across form POSTs ----
+    // every form submit stores the current scroll position; on page load,
+    // if the previous page was the same URL, restore it so the user
+    // stays where they were after toggling/uploading/etc.
+    document.addEventListener('submit', () => {
+        try { sessionStorage.setItem('ef-scroll', JSON.stringify({ url: location.pathname, y: window.scrollY })); } catch (e) {}
+    }, true);
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('ef-scroll') || 'null');
+            if (saved && saved.url === location.pathname) {
+                window.scrollTo(0, saved.y);
+            }
+            sessionStorage.removeItem('ef-scroll');
+        } catch (e) {}
+    });
+</script>
+</body>
+</html>

@@ -607,17 +607,30 @@ public class EventController {
 
     @PostMapping("/members/{id}/delete")
     public String deleteMember(@PathVariable Long id, RedirectAttributes ra) {
-        memberRepo.findById(id).ifPresent(m -> {
-            Long gid = m.getGroup().getId();
-            if (m.getGroup().getLeader() != null && m.getGroup().getLeader().getId().equals(id)) {
-                m.getGroup().setLeader(null);
-                groupRepo.save(m.getGroup());
+        TeamMember m = memberRepo.findById(id).orElse(null);
+        if (m == null) return "redirect:/";
+        Long gid = m.getGroup().getId();
+        // unassign from job scopes (FK would block deletion otherwise)
+        for (JobScope s : jobScopeRepo.findByGroupIdOrderByCompletedAscIdAsc(gid)) {
+            if (s.getAssignee() != null && s.getAssignee().getId().equals(id)) {
+                s.setAssignee(null);
+                jobScopeRepo.save(s);
             }
-            memberRepo.delete(m);
-            flash(ra, "Member removed.");
-            return;
-        });
-        return "redirect:/groups/" + id;
+        }
+        // unassign from tasks (same FK reason)
+        for (Task t : taskRepo.findByGroupId(gid)) {
+            if (t.getAssignee() != null && t.getAssignee().getId().equals(id)) {
+                t.setAssignee(null);
+                taskRepo.save(t);
+            }
+        }
+        if (m.getGroup().getLeader() != null && m.getGroup().getLeader().getId().equals(id)) {
+            m.getGroup().setLeader(null);
+            groupRepo.save(m.getGroup());
+        }
+        memberRepo.delete(m);
+        flash(ra, "Member removed. Their tasks are now unassigned.");
+        return "redirect:/groups/" + gid;
     }
 
     // ---------- Task CRUD ----------

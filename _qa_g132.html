@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publicity · EventFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/eventflow.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        chocolate: '#312019',
+                        coffee: '#6F4E37',
+                        cream: '#F5F0E8',
+                        ivory: '#FFFDF9',
+                        maroon: '#713C46',
+                        taupe: '#9C8B7A',
+                        beige: '#E9E0D4',
+                        charcoal: '#292624',
+                        gold: '#B99A65'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"DM Sans"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
+
+<div class="mobile-bar">
+    <button onclick="toggleSidebar()" style="font-size:20px;color:inherit">☰</button>
+    <span style="font-family:'Playfair Display',serif;font-size:17px">EventFlow</span>
+    <span style="width:20px"></span>
+</div>
+<div id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(37,23,17,.5);z-index:45;display:none" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="app-sidebar">
+
+    <!-- Brand -->
+    <div class="brand">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <!-- Main menu -->
+    <div class="sidebar-scroll">
+        <p class="nav-label">Main Menu</p>
+        <a href="/"
+           class="nav-item">
+            <span class="icon">◈</span> My Events
+        </a>
+
+        <p class="nav-label">My Events</p>
+
+        
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">Annual University Gala 2027</span>
+                <span class="badge">0</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/1"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/1/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/1/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/1"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/2"
+                   class="child"><span>·</span>&nbsp;<span>Publicity</span></a>
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">Charity Fundraising Night</span>
+                <span class="badge">0</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/2"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/2/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/2/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/4"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/5"
+                   class="child"><span>·</span>&nbsp;<span>Publicity</span></a><a href="/groups/6"
+                   class="child"><span>·</span>&nbsp;<span>Sponsorship</span></a>
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">tazboot</span>
+                <span class="badge">0</span>
+            </button>
+            <div class="event-children">
+                <a href="/events/97"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/97/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/97/calendar"
+                   class="child page-link">▦ Calendar</a>
+                
+            </div>
+        </div>
+
+        <div class="event-block">
+            <button type="button" class="event-toggle open"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">University Technology Night</span>
+                <span class="badge">0</span>
+            </button>
+            <div class="event-children open">
+                <a href="/events/130"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/130/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/130/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/131"
+                   class="child"><span>·</span>&nbsp;<span>Logistics</span></a><a href="/groups/132"
+                   class="child active"><span>·</span>&nbsp;<span>Publicity</span></a><a href="/groups/130"
+                   class="child"><span>·</span>&nbsp;<span>Technical</span></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom -->
+    <div class="sidebar-foot">
+        <div class="foot-avatar">A</div>
+        <div class="foot-meta">
+            <div class="foot-name">Aisya Rahman</div>
+            <div class="foot-role">Event Director</div>
+        </div>
+    </div>
+</aside>
+
+<div class="page">
+
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" href="/">My Events</a> <span>›</span>
+                <a class="crumb" href="/events/130">University Technology Night</a> <span>›</span> Group Division
+            </p>
+            <h1 class="page-title">Publicity</h1>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" href="/events/130/calendar">▦ Calendar</a>
+            <a class="btn btn-ghost" href="/events/130/gantt">▤ Timeline</a>
+        </div>
+    </div>
+
+    <!-- ============ GROUP HERO ============ -->
+    <div class="card card-pad" style="margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span class="pill pill-live">Division</span>
+                <span style="font-size:12px;color:var(--taupe)">★ Led by <b style="color:var(--coffee)">Unassigned</b></span>
+            </div>
+            <p style="font-size:13px;color:var(--taupe);margin-top:10px;max-width:560px">Social media, posters and media outreach</p>
+            <div class="group-members" style="margin-top:14px">
+                <span class="avatar c1"
+                      title="Sofia Iman · Publicity Lead">SO</span>
+                <span style="font-size:11.5px;color:var(--taupe);margin-left:14px">1 members</span>
+            </div>
+        </div>
+        <div style="text-align:center;min-width:160px">
+            <div style="font-family:'Playfair Display',serif;font-size:44px;font-weight:600;color:var(--coffee);line-height:1">
+                <span>0</span><span style="font-size:18px;color:var(--taupe)">%</span>
+            </div>
+            <div class="progress" style="margin:10px 0 4px"><div class="progress-fill" style="width:0%"></div></div>
+            <div style="font-size:10.5px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.1em">Completion</div>
+        </div>
+    </div>
+
+    <!-- ============ COMPACT STATS ============ -->
+    <div class="stat-grid" style="margin-bottom:20px">
+        <div class="stat"><p class="stat-label">Tasks</p><p class="stat-value">0</p></div>
+        <div class="stat accent-success"><p class="stat-label">Done</p><p class="stat-value">0</p></div>
+        <div class="stat accent-gold"><p class="stat-label">Active</p><p class="stat-value">0</p></div>
+        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value">0</p></div>
+        <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value">0</p></div>
+    </div>
+
+    <!-- ============ TASKS ============ -->
+    <div class="card card-pad">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+            <div>
+                <h2 class="card-title">Tasks</h2>
+                <p class="card-sub"><span>0</span> shown of <span>0</span> tasks</p>
+            </div>
+            <!-- filter (existing functionality) -->
+            <form method="get" action="/groups/132" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <div class="filter-bar">
+                    <button type="submit" name="filter" value="all" class="filter-btn active">All</button>
+                    <button type="submit" name="filter" value="todo" class="filter-btn">To Do</button>
+                    <button type="submit" name="filter" value="inprogress" class="filter-btn">In Progress</button>
+                    <button type="submit" name="filter" value="done" class="filter-btn">Done</button>
+                    <button type="submit" name="filter" value="high" class="filter-btn">High Priority</button>
+                    <button type="submit" name="filter" value="overdue" class="filter-btn">Overdue</button>
+                </div>
+                <select name="sort" onchange="this.form.submit()" style="border:1px solid var(--beige);border-radius:8px;padding:7px 10px;background:var(--ivory);font-size:12px">
+                    <option value="due" selected="selected">Sort · Deadline</option>
+                    <option value="priority">Sort · Priority</option>
+                    <option value="title">Sort · Title</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- ============ Collapsible Add Task (existing form) ============ -->
+        <div class="collapsible" id="addTask" style="margin-bottom:18px">
+            <button type="button" class="collapsible-head" onclick="toggleCollapsible('addTask')">
+                <span style="width:30px;height:30px;border-radius:8px;background:var(--gold-soft);color:#96773E;display:flex;align-items:center;justify-content:center;font-size:15px">＋</span>
+                <span style="font-weight:600;font-size:13.5px">Add a new task</span>
+                <span style="font-size:11px;color:var(--taupe)">Collapsible — keeps the page focused</span>
+                <span class="chev">▸</span>
+            </button>
+            <div class="collapsible-body">
+                <div class="collapsible-body-inner">
+                    <form action="/groups/132/tasks" method="post" class="form-grid">
+                        <div class="field" style="grid-column:span 2"><label>Task title</label>
+                            <input name="title" required placeholder="e.g. Confirm ballroom layout"></div>
+                        <div class="field"><label>Assignee</label>
+                            <select name="assigneeId">
+                                <option value="">— Assign to —</option>
+                                <option value="100">Sofia Iman</option>
+                            </select></div>
+                        <div class="field"><label>Priority</label>
+                            <select name="priority">
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="LOW">Low</option>
+                            </select></div>
+                        <div class="field"><label>Start date</label><input name="startDate" type="date"></div>
+                        <div class="field"><label>Start time</label><input name="startTime" type="time" value="09:00"></div>
+                        <div class="field"><label>Due date</label><input name="dueDate" type="date"></div>
+                        <div class="field"><label>Due time</label><input name="dueTime" type="time" value="17:00"></div>
+                        <div class="field" style="grid-column:span 4"><label>Description</label>
+                            <textarea name="description" rows="2" placeholder="Optional details…"></textarea></div>
+                        <div class="field" style="grid-column:span 2"><label>Attachment</label>
+                            <input name="attachmentName" placeholder="File name / link (optional)"></div>
+                        <div style="display:flex;align-items:flex-end">
+                            <button class="btn btn-primary" style="width:100%">Add Task</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TASK LIST ============ -->
+        <div class="task-list">
+            
+            <div class="empty">
+                <div class="empty-icon">✓</div><b>No tasks match this view</b><span>Try a different filter.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ DIVISION CALENDAR ============ -->
+    <div class="card card-pad" style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+                <p class="eyebrow" style="margin:0">Deadlines</p>
+                <h2 class="card-title"><span>Publicity</span> Calendar</h2>
+            </div>
+            <div class="cal-nav">
+                <a class="nav-circle" href="/groups/132?month=2026-11">←</a>
+                <span class="cal-month-label">December 2026</span>
+                <a class="nav-circle" href="/groups/132?month=2027-01">→</a>
+                <a class="btn btn-ghost btn-sm" href="/groups/132" style="margin-left:6px">Today</a>
+                <a class="btn btn-ghost btn-sm" href="/events/130/calendar">Event calendar →</a>
+            </div>
+        </div>
+
+        <div class="cal-grid">
+            <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div>
+            <div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+            <div class="cal-cell blank">
+                
+            </div>
+            <div class="cal-cell blank">
+                
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">1</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell today">
+                <div>
+                    <span class="cal-num">2</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">3</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">4</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">5</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">6</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">7</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">8</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">9</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">10</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">11</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">12</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">13</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">14</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">15</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">16</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">17</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">18</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">19</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">20</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">21</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">22</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">23</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">24</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">25</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">26</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">27</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">28</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">29</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">30</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">31</span>
+                    
+                    
+                </div>
+            </div>
+        </div>
+        <div class="legend" style="margin-top:14px">
+            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> Overdue / High</span>
+            <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+            <span class="key"><span class="swatch" style="background:var(--success)"></span> Completed</span>
+        </div>
+    </div>
+
+    <!-- ============ JOB SCOPE (existing functionality) ============ -->
+    <div class="card card-pad" style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+                <p class="eyebrow" style="margin:0">Charter</p>
+                <h2 class="card-title">Job Scope &amp; Responsibilities</h2>
+            </div>
+        </div>
+
+        <div class="task-list">
+            
+        </div>
+        <div class="empty" style="padding:20px">
+            <b>No responsibilities defined yet</b><span>Add one below.</span>
+        </div>
+
+        <form action="/groups/132/scopes" method="post" class="form-grid" style="margin-top:16px;grid-template-columns:2fr 1fr auto">
+            <div class="field"><label>New responsibility</label>
+                <input name="description" required placeholder="e.g. Venue arrangements"></div>
+            <div class="field"><label>Assignee</label>
+                <select name="assigneeId">
+                    <option value="">— Unassigned —</option>
+                    <option value="100">Sofia Iman</option>
+                </select></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add</button></div>
+        </form>
+    </div>
+
+    <!-- ============ MEMBERS & FILES (existing functionality) ============ -->
+    <div class="dash-grid" style="margin-top:20px">
+
+        <!-- members -->
+        <div class="card card-pad">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+                <div>
+                    <p class="eyebrow" style="margin:0">Roster</p>
+                    <h2 class="card-title">Team Members</h2>
+                </div>
+                <!-- group manage (existing) -->
+                <details class="relative">
+                    <summary class="btn btn-ghost btn-sm">⚙ Manage group</summary>
+                    <form action="/groups/132/edit" method="post"
+                          class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(340px,84vw)">
+                        <div class="field"><label>Group name</label>
+                            <input name="name" required value="Publicity"></div>
+                        <div class="field"><label>Description</label>
+                            <textarea name="description" rows="2">Social media, posters and media outreach</textarea></div>
+                        <div class="field"><label>Leader</label>
+                            <select name="leaderId">
+                                <option value="">— Group leader —</option>
+                                <option value="100">Sofia Iman</option>
+                            </select></div>
+                        <div style="display:flex;gap:10px;margin-top:12px">
+                            <button class="btn btn-primary" style="flex:1">Save</button>
+                            <button type="submit" formaction="@{/groups/{id}/delete(id=${group.id})}" formmethod="post"
+                                    class="btn btn-danger" onclick="return confirm('Delete this group with all its tasks, responsibilities and files?')">Delete</button>
+                        </div>
+                    </form>
+                </details>
+            </div>
+
+            <div class="deadline-item" style="cursor:default">
+                <span class="avatar c1" title="Sofia Iman">SO</span>
+                <div class="deadline-info">
+                    <div class="deadline-title">Sofia Iman</div>
+                    <div class="deadline-meta">Publicity Lead</div>
+                </div>
+                <form action="/members/100/delete" method="post" onsubmit="return confirm('Remove this member?');">
+                    <button class="btn btn-danger btn-sm" style="padding:4px 8px">✕</button>
+                </form>
+            </div>
+            
+
+            <form action="/groups/132/members" method="post" class="form-grid" style="margin-top:14px;grid-template-columns:1fr 1fr 1fr auto">
+                <div class="field"><label>Name</label><input name="name" required placeholder="Full name"></div>
+                <div class="field"><label>Role</label><input name="role" placeholder="Coordinator"></div>
+                <div class="field"><label>Contact</label><input name="contact" placeholder="email"></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add Member</button></div>
+            </form>
+        </div>
+
+        <!-- files -->
+        <div class="card card-pad">
+            <div style="margin-bottom:16px">
+                <p class="eyebrow" style="margin:0">Documents</p>
+                <h2 class="card-title">Files</h2>
+                <p class="card-sub">PDF · DOCX · XLSX · PNG · JPG · ZIP — max 10 MB</p>
+            </div>
+
+            <!-- previews -->
+            
+
+            <form action="/groups/132/files" method="post" enctype="multipart/form-data" class="form-grid" style="grid-template-columns:2fr 1.5fr 1.5fr auto">
+                <div class="field"><label>File</label><input type="file" name="file" required></div>
+                <div class="field"><label>Category</label>
+                    <select name="category">
+                        <option value="Meeting Minutes">Meeting Minutes</option>
+                        <option value="Planning Documents">Planning Documents</option>
+                        <option value="Designs &amp; Posters">Designs &amp; Posters</option>
+                        <option value="Budget &amp; Finance">Budget &amp; Finance</option>
+                        <option value="Vendor Information">Vendor Information</option>
+                        <option value="Other Documents">Other Documents</option>
+                    </select></div>
+                <div class="field"><label>Display name</label>
+                    <input name="displayName" placeholder="Optional"></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Upload</button></div>
+            </form>
+
+            <div style="margin-top:14px">
+                
+                <div class="empty" style="padding:18px">
+                    <b>No documents yet</b><span>Upload the first one above.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast show">
+    <span>Member added.</span>
+</div>
+<script>
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); }, 2800);
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.remove(); }, 3200);
+</script>
+<script>
+    function toggleSidebar() {
+        const sb = document.getElementById('app-sidebar');
+        const ov = document.getElementById('sidebar-overlay');
+        if (sb && ov) { sb.classList.toggle('mobile-open'); ov.classList.toggle('show'); }
+    }
+    function toggleEvent(btn) {
+        btn.classList.toggle('open');
+        btn.nextElementSibling.classList.toggle('open');
+    }
+    function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
+
+    // ---- only one popover/edit form open at a time ----
+    // opening any <details> closes all other open ones on the page,
+    // so edit boxes never stack over each other or cover other buttons
+    document.addEventListener('toggle', (e) => {
+        if (!e.target.open) return;
+        document.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true);
+
+    // ---- centered modal dialogs ----
+    function openModal(id) {
+        closeModal();
+        const m = document.getElementById(id);
+        if (m) { m.classList.add('show'); document.body.style.overflow = 'hidden'; }
+    }
+    function closeModal() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
+        document.body.style.overflow = '';
+    }
+    // close on backdrop click and Escape
+    document.addEventListener('click', (e) => {
+        if (e.target.classList && e.target.classList.contains('modal-backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ---- scroll preservation across form POSTs ----
+    // every form submit stores the current scroll position; on page load,
+    // if the previous page was the same URL, restore it so the user
+    // stays where they were after toggling/uploading/etc.
+    document.addEventListener('submit', () => {
+        try { sessionStorage.setItem('ef-scroll', JSON.stringify({ url: location.pathname, y: window.scrollY })); } catch (e) {}
+    }, true);
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('ef-scroll') || 'null');
+            if (saved && saved.url === location.pathname) {
+                window.scrollTo(0, saved.y);
+            }
+            sessionStorage.removeItem('ef-scroll');
+        } catch (e) {}
+    });
+</script>
+</body>
+</html>
