@@ -52,7 +52,7 @@
     <div class="gantt-shell" th:if="${!bars.isEmpty()}">
         <div class="gantt-scroll">
             <!-- header row: sticky label + month cells, day numbers underneath -->
-            <div class="gantt-row gantt-head">
+            <div class="gantt-row gantt-head" th:style="'width:' + (${trackWidthPx} + 320) + 'px;min-width:' + (${trackWidthPx} + 320) + 'px'">
                 <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
                 <div class="month-cells" th:style="'position:relative;width:' + ${trackWidthPx} + 'px'">
                     <div th:each="m : ${monthCells}" class="month-cell"
@@ -67,7 +67,7 @@
             </div>
 
             <th:block th:each="g : ${groups}">
-                <div class="gantt-row gantt-division-head">
+                <div class="gantt-row gantt-division-head" th:style="'width:' + (${trackWidthPx} + 320) + 'px;min-width:' + (${trackWidthPx} + 320) + 'px'">
                     <div class="gantt-label">
                         <span th:text="${g.name}">Division</span>
                         <span class="g-dates" style="margin-left:auto"
@@ -75,7 +75,7 @@
                     </div>
                     <div class="gantt-track" th:style="'width:' + ${trackWidthPx} + 'px'"></div>
                 </div>
-                <div class="gantt-row" th:each="b : ${bars}" th:if="${b.task.group.id == g.id}">
+                <div class="gantt-row" th:style="'width:' + (${trackWidthPx} + 320) + 'px;min-width:' + (${trackWidthPx} + 320) + 'px'" th:each="b : ${bars}" th:if="${b.task.group.id == g.id}">
                     <div class="gantt-label">
                         <span class="g-name" th:text="${b.task.title}">task</span>
                         <span class="g-dates"
