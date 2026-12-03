@@ -296,7 +296,7 @@ public class EventController {
             bars.add(new GanttTask(t, start, end, left, width));
         }
 
-        // month header cells
+        // month header cells — first cell clamps to left 0, narrow slivers are skipped
         record MonthCell(String label, int leftPct, int widthPct) {}
         List<MonthCell> monthCells = new ArrayList<>();
         java.time.LocalDate cursor = min.toLocalDate().withDayOfMonth(1);
@@ -306,9 +306,10 @@ public class EventController {
             java.time.LocalDate cellEnd = nextMonth.isAfter(max.toLocalDate()) ? max.toLocalDate()
                     : nextMonth.minusDays(1);
             long cellMinutes = Duration.between(cellStart.atStartOfDay(), cellEnd.plusDays(1).atStartOfDay()).toMinutes();
+            int widthPct = (int) Math.round(cellMinutes * 100.0 / totalMinutes);
+            if (widthPct < 6) { cursor = nextMonth; continue; }  // too narrow to label meaningfully
             long fromMin = Duration.between(min, cellStart.atStartOfDay()).toMinutes();
-            int leftPct = (int) Math.round(fromMin * 100.0 / totalMinutes);
-            int widthPct = (int) Math.max(8, Math.round(cellMinutes * 100.0 / totalMinutes));
+            int leftPct = (int) Math.max(0, Math.round(fromMin * 100.0 / totalMinutes));
             monthCells.add(new MonthCell(cursor.getMonth().getDisplayName(
                     java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPct, widthPct));
             cursor = nextMonth;
