@@ -716,3 +716,13 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 .g-seg.seg-yellow { background: linear-gradient(180deg, #E4C84A, #C9A72E); }
 .g-seg.seg-red { background: linear-gradient(180deg, #D66058, #B03E36); }
 .g-seg.seg-green { background: linear-gradient(180deg, #74936A, #5E7A54); }
+
+/* ---- gantt day-level tick labels ---- */
+.g-day {
+    position: absolute; top: 22px;
+    width: 26px; text-align: center;
+    font-size: 9px; color: #C9BFAC; line-height: 1;
+    padding-top: 3px;
+}
+.g-day.today { color: #FFFDF9; font-weight: 800; background: #d2495b; border-radius: 5px; }
+.gantt-head .month-cells { height: 44px; }

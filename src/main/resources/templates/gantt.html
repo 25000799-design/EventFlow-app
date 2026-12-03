@@ -51,13 +51,18 @@
     <!-- ============ GANTT CHART (fixed day scale, horizontal scroll) ============ -->
     <div class="gantt-shell" th:if="${!bars.isEmpty()}">
         <div class="gantt-scroll">
-            <!-- header row: sticky label + month cells at pixel positions -->
+            <!-- header row: sticky label + month cells, day numbers underneath -->
             <div class="gantt-row gantt-head">
                 <div class="gantt-label" style="color:var(--beige);font-size:10px;letter-spacing:0.16em;text-transform:uppercase;font-weight:700">Division · Task</div>
                 <div class="month-cells" th:style="'position:relative;width:' + ${trackWidthPx} + 'px'">
                     <div th:each="m : ${monthCells}" class="month-cell"
-                         th:style="'position:absolute;top:9px;left:' + ${m.leftPx} + 'px;width:' + ${m.widthPx} + 'px;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E'"
+                         th:style="'position:absolute;top:0;left:' + ${m.leftPx} + 'px;width:' + ${m.widthPx} + 'px;font-family:Playfair Display,serif;font-size:13px;color:#D4B57E;border-bottom:1px solid rgba(255,255,255,.15)'"
                          th:text="${m.label}">Month</div>
+                    <!-- day numbers: one per day cell, today highlighted -->
+                    <div th:each="d : ${dayTicks}" class="g-day"
+                         th:classappend="${d.isToday} ? 'today' : ''"
+                         th:style="'left:' + ${d.leftPx} + 'px'"
+                         th:text="${d.label}">1</div>
                 </div>
             </div>
 

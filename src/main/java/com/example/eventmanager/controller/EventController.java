@@ -406,8 +406,11 @@ public class EventController {
         }
 
         // month header cells at true pixel widths; first cell starts at day 0
+        // day-level ticks: a number for every day, rendered in a slim row under the months
         record MonthCell(String label, int leftPx, int widthPx) {}
         List<MonthCell> monthCells = new ArrayList<>();
+        record DayTick(String label, int leftPx, boolean isToday) {}
+        List<DayTick> dayTicks = new ArrayList<>();
         java.time.LocalDate cursor = min.toLocalDate().withDayOfMonth(1);
         while (!cursor.isAfter(max.toLocalDate())) {
             java.time.LocalDate cellStart = cursor.isBefore(min.toLocalDate()) ? min.toLocalDate() : cursor;
@@ -423,6 +426,11 @@ public class EventController {
                         java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH) + " " + cursor.getYear(), leftPx, widthPx));
             }
             cursor = nextMonth;
+        }
+        // day numbers across the full timeline (26px per day fits every day)
+        for (java.time.LocalDate d = min.toLocalDate(); !d.isAfter(max.toLocalDate()); d = d.plusDays(1)) {
+            int px = (int) (java.time.temporal.ChronoUnit.DAYS.between(min.toLocalDate(), d) * PX_PER_DAY);
+            dayTicks.add(new DayTick(String.valueOf(d.getDayOfMonth()), px, d.equals(today)));
         }
 
         int todayPx = -1;
@@ -449,6 +457,7 @@ public class EventController {
         model.addAttribute("minDate", min);
         model.addAttribute("maxDate", max);
         model.addAttribute("monthCells", monthCells);
+        model.addAttribute("dayTicks", dayTicks);
         model.addAttribute("todayPx", todayPx);
         model.addAttribute("trackWidthPx", trackWidthPx);
         model.addAttribute("pxPerDay", PX_PER_DAY);
