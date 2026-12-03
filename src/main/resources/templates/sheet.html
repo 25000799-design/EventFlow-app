@@ -64,9 +64,12 @@
 
     <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
         This page reflects the database in real time. <b>Copy as Gantt chart</b> puts the whole timeline on your
-        clipboard (division-grouped rows, one column per day, coloured by status: green = complete,
-        purple = on-going, cream = not started). Open your Google Sheet, click cell A1, paste — the
-        grid, colours and day columns come across ready to edit. Status text is fully editable once pasted.
+        clipboard (division-grouped rows, one column per day, coloured by progress, matching the website timeline):
+        <span style="background:#93c47d;padding:1px 6px;border-radius:4px">green = completed</span>
+        <span style="background:#ffd966;padding:1px 6px;border-radius:4px">yellow = ongoing</span>
+        <span style="background:#e06666;padding:1px 6px;border-radius:4px">red = overdue / not completed</span>.
+        No fill before a task's start date; the bar stops at the completion date. Open your Google Sheet,
+        click cell A1, paste — the grid, colours and day columns come across ready to edit.
     </p>
 </div>
 
@@ -120,11 +123,22 @@
         if (endMs - startMs > 120 * DAY) endMs = startMs + 120 * DAY;
         for (let m = startMs; m <= endMs; m += DAY) days.push(new Date(m));
 
-        const STATUS_COLORS = {
-            'DONE':      '#d9ead3',  // green
-            'IN_PROGRESS': '#d9d2e9', // purple
-            'TODO':      '#f3f0e8'   // cream
-        };
+        // progress-based colours, matching the website Gantt:
+        //   green  = from the recorded completion date onward (bar stops there)
+        //   red    = from the due date while incomplete, or from due until the day
+        //            before completion for tasks completed late
+        //   yellow = active window: start date until the day before the due date
+        //   white  = days before the start date / beyond the bar's end
+        const GREEN = '#93c47d', RED = '#e06666', YELLOW = '#ffd966';
+        function dayColor(t, iso) {
+            if (!t.start) return 'white';
+            if (iso < t.start) return 'white';                 // before start: no colour
+            if (t.completedAt && iso >= t.completedAt) return 'green';  // green from completion date
+            if (iso >= t.due && iso <= todayIso) return 'red';  // overdue, up to today (future days stay yellow)
+            return 'yellow';                                   // active window
+        }
+        // today's date in the same ISO space the app uses
+        const todayIso = new Date().toISOString().slice(0, 10);
         let html = '<table border="1" style="border-collapse:collapse"><tr>';
         html += '<th>Division</th><th>Task</th><th>PIC</th><th>Status</th><th>Start</th><th>Due</th>';
         days.forEach(d => {
@@ -136,19 +150,23 @@
             // division header row
             html += '<tr><td colspan="' + (days.length + 6) + '" style="background:#e6d5c3;font-weight:bold">' + div + '</td></tr>';
             byDivision[div].forEach(t => {
-                const st = STATUS_COLORS[t.status] || '#f3f0e8';
+                // bar end: completion date if done, else due date (or today once overdue)
+                let barEnd = t.due;
+                if (t.completedAt) barEnd = t.completedAt;
+                else if (todayIso > (t.due || '')) barEnd = todayIso;
                 html += '<tr>';
                 html += '<td></td>';
                 html += '<td>' + t.task + '</td>';
                 html += '<td>' + t.pic + '</td>';
-                html += '<td style="background:' + st + '">' + t.statusLabel + '</td>';
+                html += '<td>' + t.statusLabel + '</td>';
                 html += '<td>' + fmtD(t.start) + '</td>';
                 html += '<td>' + fmtD(t.due) + '</td>';
-                // day cells: filled when within start..due
+                // day cells: coloured per progress rules, nothing after the bar end
                 days.forEach(d => {
                     const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-                    const inRange = t.start && t.due && iso >= t.start && iso <= t.due;
-                    html += '<td style="background:' + (inRange ? st : 'white') + '"></td>';
+                    let fill = 'white';
+                    if (iso <= barEnd) fill = dayColor(t, iso);
+                    html += '<td style="background:' + fill + '"></td>';
                 });
                 html += '</tr>';
             });

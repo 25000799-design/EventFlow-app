@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning · EventFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/eventflow.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        chocolate: '#312019',
+                        coffee: '#6F4E37',
+                        cream: '#F5F0E8',
+                        ivory: '#FFFDF9',
+                        maroon: '#713C46',
+                        taupe: '#9C8B7A',
+                        beige: '#E9E0D4',
+                        charcoal: '#292624',
+                        gold: '#B99A65'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"DM Sans"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-cream text-charcoal min-h-screen md:pl-[264px]">
+
+<div class="mobile-bar">
+    <button onclick="toggleSidebar()" style="font-size:20px;color:inherit">☰</button>
+    <span style="font-family:'Playfair Display',serif;font-size:17px">EventFlow</span>
+    <span style="width:20px"></span>
+</div>
+<div id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(37,23,17,.5);z-index:45;display:none" onclick="toggleSidebar()"></div>
+<aside class="sidebar" id="app-sidebar">
+
+    <!-- Brand -->
+    <div class="brand">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <!-- Main menu -->
+    <div class="sidebar-scroll">
+        <!-- Guests only see their invited event below; no general navigation. -->
+        
+            <p class="nav-label">Main Menu</p>
+            <a href="/"
+               class="nav-item">
+                <span class="icon">◈</span> My Events
+            </a>
+        
+
+        <p class="nav-label">My Events</p>
+
+        
+
+        <div class="event-block">
+            <button type="button" class="event-toggle open"
+                    onclick="toggleEvent(this)">
+                <span class="chev">▸</span>
+                <span class="ev-dot upcoming"></span>
+                <span class="ev-name">Malatang Day 2027</span>
+                
+            </button>
+            <div class="event-children open">
+                <a href="/events/323"
+                   class="child page-link">◈ Overview</a>
+                <a href="/events/323/gantt"
+                   class="child page-link">▤ Timeline</a>
+                <a href="/events/323/calendar"
+                   class="child page-link">▦ Calendar</a>
+                <a href="/groups/325"
+                   class="child active"><span>·</span>&nbsp;<span>Planning</span></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom -->
+    <div class="sidebar-foot">
+        <div class="foot-avatar">V</div>
+        <div class="foot-meta">
+            <div class="foot-name">verifier</div>
+            <div class="foot-role">Event Manager</div>
+        </div>
+        <form action="/logout" method="post" style="margin-left:auto">
+            <button type="submit" title="Log out"
+                    style="background:none;border:none;cursor:pointer;color:var(--taupe);font-size:16px">⎋</button>
+        </form>
+    </div>
+</aside>
+
+<div class="page">
+
+    <!-- ============ HEADER ============ -->
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">
+                <a class="crumb" href="/">My Events</a> <span>›</span>
+                <a class="crumb" href="/events/323">Malatang Day 2027</a> <span>›</span> Group Division
+            </p>
+            <h1 class="page-title">Planning</h1>
+        </div>
+        <div style="display:flex;gap:10px">
+            <a class="btn btn-ghost" href="/events/323/calendar">▦ Calendar</a>
+            <a class="btn btn-ghost" href="/events/323/gantt">▤ Timeline</a>
+        </div>
+    </div>
+
+    <!-- ============ GROUP HERO ============ -->
+    <div class="card card-pad" style="margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span class="pill pill-live">Division</span>
+                <span style="font-size:12px;color:var(--taupe)">★ Led by <b style="color:var(--coffee)">Unassigned</b></span>
+            </div>
+            
+            
+        </div>
+        <div style="text-align:center;min-width:160px">
+            <div style="font-family:'Playfair Display',serif;font-size:44px;font-weight:600;color:var(--coffee);line-height:1">
+                <span>33</span><span style="font-size:18px;color:var(--taupe)">%</span>
+            </div>
+            <div class="progress" style="margin:10px 0 4px"><div class="progress-fill" style="width:33%"></div></div>
+            <div style="font-size:10.5px;color:var(--taupe);text-transform:uppercase;letter-spacing:0.1em">Completion</div>
+        </div>
+    </div>
+
+    <!-- ============ COMPACT STATS ============ -->
+    <div class="stat-grid" style="margin-bottom:20px">
+        <div class="stat"><p class="stat-label">Tasks</p><p class="stat-value">6</p></div>
+        <div class="stat accent-success"><p class="stat-label">Done</p><p class="stat-value">2</p></div>
+        <div class="stat accent-gold"><p class="stat-label">Active</p><p class="stat-value">0</p></div>
+        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value">4</p></div>
+        <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value">1</p></div>
+    </div>
+
+    <!-- ============ TEAM MEMBERS (moved to top) ============ -->
+    <div class="card card-pad" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+            <div>
+                <p class="eyebrow" style="margin:0">Roster</p>
+                <h2 class="card-title">Team Members</h2>
+            </div>
+            <!-- group manage (existing) -->
+            <details class="relative">
+                <summary class="btn btn-ghost btn-sm">⚙ Manage group</summary>
+                <form action="/groups/325/edit" method="post"
+                      class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(340px,84vw)">
+                    <div class="field"><label>Group name</label>
+                        <input name="name" required value="Planning"></div>
+                    <div class="field"><label>Description</label>
+                        <textarea name="description" rows="2"></textarea></div>
+                    <div class="field"><label>Leader</label>
+                        <select name="leaderId">
+                            <option value="">— Group leader —</option>
+                            
+                        </select></div>
+                    <div style="display:flex;gap:10px;margin-top:12px">
+                        <button class="btn btn-primary" style="flex:1">Save</button>
+                        <button type="submit" formaction="/groups/325/delete" formmethod="post"
+                                class="btn btn-danger" onclick="return confirm('Delete this group with all its tasks, responsibilities and files?')">Delete</button>
+                    </div>
+                </form>
+            </details>
+        </div>
+
+        
+        <div class="empty" style="padding:18px">
+            <b>No members yet</b><span>Add your first team member below.</span>
+        </div>
+
+        <!-- add member: name, role, contact, nickname, colour -->
+        <form action="/groups/325/members" method="post"
+              class="form-grid" style="margin-top:14px;grid-template-columns:1.2fr 1fr 1fr .8fr .8fr auto">
+            <div class="field"><label>Name</label><input name="name" required placeholder="Full name"></div>
+            <div class="field"><label>Role</label><input name="role" placeholder="Coordinator"></div>
+            <div class="field"><label>Contact</label><input name="contact" placeholder="email"></div>
+            <div class="field"><label>Nickname</label><input name="nickname" maxlength="12" placeholder="e.g. AJ"></div>
+            <div class="field"><label>Colour</label>
+                <select name="color">
+                    <option value="c1" style="color:#8a6549">● Coffee</option>
+                    <option value="c2" style="color:#713C46">● Maroon</option>
+                    <option value="c3" style="color:#5E7A54">● Green</option>
+                    <option value="c4" style="color:#9C8B7A">● Taupe</option>
+                    <option value="c5" style="color:#B99A65">● Gold</option>
+                </select></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add Member</button></div>
+        </form>
+    </div>
+
+    <!-- member edit modals -->
+    
+
+    <!-- ============ TASKS ============ -->
+    <div class="card card-pad">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+            <div>
+                <h2 class="card-title">Tasks</h2>
+                <p class="card-sub"><span>6</span> shown of <span>6</span> tasks</p>
+            </div>
+            <!-- filter (existing functionality) -->
+            <form method="get" action="/groups/325" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <div class="filter-bar">
+                    <button type="submit" name="filter" value="all" class="filter-btn active">All</button>
+                    <button type="submit" name="filter" value="todo" class="filter-btn">To Do</button>
+                    <button type="submit" name="filter" value="inprogress" class="filter-btn">In Progress</button>
+                    <button type="submit" name="filter" value="done" class="filter-btn">Done</button>
+                    <button type="submit" name="filter" value="high" class="filter-btn">High Priority</button>
+                    <button type="submit" name="filter" value="overdue" class="filter-btn">Overdue</button>
+                </div>
+                <select name="sort" onchange="this.form.submit()" style="border:1px solid var(--beige);border-radius:8px;padding:7px 10px;background:var(--ivory);font-size:12px">
+                    <option value="due" selected="selected">Sort · Deadline</option>
+                    <option value="priority">Sort · Priority</option>
+                    <option value="title">Sort · Title</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- ============ Collapsible Add Task (existing form) ============ -->
+        <div class="collapsible" id="addTask" style="margin-bottom:18px">
+            <button type="button" class="collapsible-head" onclick="toggleCollapsible('addTask')">
+                <span style="width:30px;height:30px;border-radius:8px;background:var(--gold-soft);color:#96773E;display:flex;align-items:center;justify-content:center;font-size:15px">＋</span>
+                <span style="font-weight:600;font-size:13.5px">Add a new task</span>
+                <span style="font-size:11px;color:var(--taupe)">Collapsible — keeps the page focused</span>
+                <span class="chev">▸</span>
+            </button>
+            <div class="collapsible-body">
+                <div class="collapsible-body-inner">
+                    <form action="/groups/325/tasks" method="post" class="form-grid">
+                        <div class="field" style="grid-column:span 2"><label>Task title</label>
+                            <input name="title" required placeholder="e.g. Confirm ballroom layout"></div>
+                        <div class="field"><label>Assignee</label>
+                            <select name="assigneeId">
+                                <option value="">— Assign to —</option>
+                                
+                            </select></div>
+                        <div class="field"><label>Priority</label>
+                            <select name="priority">
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="LOW">Low</option>
+                            </select></div>
+                        <div class="field"><label>Start date</label><input name="startDate" type="date"></div>
+                        <div class="field"><label>Start time</label><input name="startTime" type="time" value="09:00"></div>
+                        <div class="field"><label>Due date</label><input name="dueDate" type="date"></div>
+                        <div class="field"><label>Due time</label><input name="dueTime" type="time" value="17:00"></div>
+                        <div class="field" style="grid-column:span 4"><label>Description</label>
+                            <textarea name="description" rows="2" placeholder="Optional details…"></textarea></div>
+                        <div class="field" style="grid-column:span 2"><label>Attachment</label>
+                            <input name="attachmentName" placeholder="File name / link (optional)"></div>
+                        <div style="display:flex;align-items:flex-end">
+                            <button class="btn btn-primary" style="width:100%">Add Task</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ TASK LIST ============ -->
+        <div class="task-list">
+            
+            <div class="task-card p-low"
+                 data-done="false">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/618/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="DONE">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">CO truly late</div>
+                    <div class="task-tags">
+                        <span class="chip chip-todo">○ To Do</span>
+                        <span class="chip chip-low">· Low</span>
+                        <span class="pill pill-overdue">Overdue</span>
+                        <span class="task-meta">▶ <span>20 Nov</span></span>
+                        <span class="task-meta">🕐 <span>25 Nov · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-618&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/618/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-618" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">CO truly late</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/618/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="CO truly late"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW"
+                                                selected="selected">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO"
+                                                selected="selected">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-11-20"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2026-11-25"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-card p-low done"
+                 data-done="true">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/589/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="IN_PROGRESS">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">CO done late</div>
+                    <div class="task-tags">
+                        <span class="chip chip-done">✓ Done</span>
+                        <span class="chip chip-low">· Low</span>
+                        
+                        <span class="task-meta">▶ <span>1 Nov</span></span>
+                        <span class="task-meta">🕐 <span>10 Dec · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-589&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/589/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-589" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">CO done late</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/589/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="CO done late"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW"
+                                                selected="selected">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE"
+                                                selected="selected">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-11-01"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2026-12-10"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-card p-low"
+                 data-done="false">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/587/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="DONE">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">CO overdue</div>
+                    <div class="task-tags">
+                        <span class="chip chip-todo">○ To Do</span>
+                        <span class="chip chip-low">· Low</span>
+                        <span class="pill">Due Soon</span>
+                        <span class="task-meta">▶ <span>10 Dec</span></span>
+                        <span class="task-meta">🕐 <span>20 Dec · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-587&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/587/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-587" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">CO overdue</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/587/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="CO overdue"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW"
+                                                selected="selected">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO"
+                                                selected="selected">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-12-10"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2026-12-20"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-card p-low"
+                 data-done="false">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/586/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="DONE">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">CO ongoing</div>
+                    <div class="task-tags">
+                        <span class="chip chip-todo">○ To Do</span>
+                        <span class="chip chip-low">· Low</span>
+                        <span class="pill">Due Soon</span>
+                        <span class="task-meta">▶ <span>1 Dec</span></span>
+                        <span class="task-meta">🕐 <span>15 Jan · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-586&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/586/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-586" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">CO ongoing</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/586/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="CO ongoing"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW"
+                                                selected="selected">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO"
+                                                selected="selected">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-12-01"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2027-01-15"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-card p-low done"
+                 data-done="true">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/588/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="IN_PROGRESS">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">CO done early</div>
+                    <div class="task-tags">
+                        <span class="chip chip-done">✓ Done</span>
+                        <span class="chip chip-low">· Low</span>
+                        
+                        <span class="task-meta">▶ <span>1 Nov</span></span>
+                        <span class="task-meta">🕐 <span>15 Feb · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-588&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/588/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-588" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">CO done early</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/588/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="CO done early"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW"
+                                                selected="selected">Low</option>
+                                        <option value="MEDIUM">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE"
+                                                selected="selected">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-11-01"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2027-02-15"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="task-card p-medium"
+                 data-done="false">
+                <!-- status toggle (existing) -->
+                <form action="/tasks/554/status" method="post" style="display:flex">
+                    <input type="hidden" name="status" value="DONE">
+                    <button type="submit" class="task-check" title="Toggle Done">✓</button>
+                </form>
+
+                <div class="task-body">
+                    <div class="task-title">Long-range task</div>
+                    <div class="task-tags">
+                        <span class="chip chip-todo">○ To Do</span>
+                        <span class="chip chip-medium">◆ Medium</span>
+                        <span class="pill">Due Soon</span>
+                        <span class="task-meta">▶ <span>6 Oct</span></span>
+                        <span class="task-meta">🕐 <span>1 Jul · 23:59</span></span>
+                        
+                    </div>
+                    
+                </div>
+
+                <div class="task-side">
+                    <!-- assignee avatar (member colour + nickname) -->
+                    <span class="avatar c4"
+                          title="Unassigned">—</span>
+
+                    <!-- edit: opens a centered modal (never overlaps other tasks) -->
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Edit task"
+                            onclick="openModal(&#39;task-modal-554&#39;)">✎</button>
+
+                    <!-- delete (existing) -->
+                    <form action="/tasks/554/delete" method="post" onsubmit="return confirm('Delete this task?');">
+                        <button class="btn btn-danger btn-sm" style="padding:5px 9px" title="Delete task">🗑</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- edit modal for this task -->
+            <div class="modal-backdrop" id="task-modal-554" onclick="if(event.target===this)closeModal()">
+                <div class="modal">
+                    <div class="modal-head">
+                        <div class="modal-title">Long-range task</div>
+                        <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="/tasks/554/update" method="post">
+                            <div class="field"><label>Task title</label>
+                                <input name="title" required value="Long-range task"></div>
+                            <div class="field" style="margin-top:10px"><label>Description</label>
+                                <input name="description" value=""></div>
+                            <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+                                <div class="field"><label>Assignee</label>
+                                    <select name="assigneeId">
+                                        <option value="">— Assignee —</option>
+                                        
+                                    </select></div>
+                                <div class="field"><label>Priority</label>
+                                    <select name="priority">
+                                        <option value="LOW">Low</option>
+                                        <option value="MEDIUM"
+                                                selected="selected">Medium</option>
+                                        <option value="HIGH">High</option>
+                                    </select></div>
+                                <div class="field"><label>Status</label>
+                                    <select name="status">
+                                        <option value="TODO"
+                                                selected="selected">To Do</option>
+                                        <option value="IN_PROGRESS">In Progress</option>
+                                        <option value="DONE">Done</option>
+                                    </select></div>
+                                <div class="field"><label> </label><span></span></div>
+                                <div class="field"><label>Start date</label>
+                                    <input name="startDate" type="date" value="2026-10-06"></div>
+                                <div class="field"><label>Start time</label>
+                                    <input name="startTime" type="time" value="09:00"></div>
+                                <div class="field"><label>Due date</label>
+                                    <input name="dueDate" type="date" value="2027-07-01"></div>
+                                <div class="field"><label>Due time</label>
+                                    <input name="dueTime" type="time" value="23:59"></div>
+                            </div>
+                            <div class="field" style="margin-top:10px"><label>Attachment</label>
+                                <input name="attachmentName" value="" placeholder="Attachment (optional)"></div>
+                            <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Task</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            
+        </div>
+    </div>
+
+    <!-- ============ DIVISION CALENDAR ============ -->
+    <div class="card card-pad" style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+                <p class="eyebrow" style="margin:0">Deadlines</p>
+                <h2 class="card-title"><span>Planning</span> Calendar</h2>
+            </div>
+            <div class="cal-nav">
+                <a class="nav-circle" href="/groups/325?month=2026-11">←</a>
+                <span class="cal-month-label">December 2026</span>
+                <a class="nav-circle" href="/groups/325?month=2027-01">→</a>
+                <a class="btn btn-ghost btn-sm" href="/groups/325" style="margin-left:6px">Today</a>
+                <a class="btn btn-ghost btn-sm" href="/events/323/calendar">Event calendar →</a>
+            </div>
+        </div>
+
+        <div class="cal-grid">
+            <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div>
+            <div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+            <div class="cal-cell blank">
+                
+            </div>
+            <div class="cal-cell blank">
+                
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">1</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">2</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell today">
+                <div>
+                    <span class="cal-num">3</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">4</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">5</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">6</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">7</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">8</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">9</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">10</span>
+                    <a href="#task-589"
+                       title="CO done late — due 10 Dec 23:59"
+                       class="cal-event done">CO done late</a>
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">11</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">12</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">13</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">14</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">15</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">16</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">17</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">18</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">19</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">20</span>
+                    <a href="#task-587"
+                       title="CO overdue — due 20 Dec 23:59"
+                       class="cal-event low">CO overdue</a>
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">21</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">22</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">23</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">24</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">25</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">26</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">27</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">28</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">29</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">30</span>
+                    
+                    
+                </div>
+            </div>
+            <div class="cal-cell">
+                <div>
+                    <span class="cal-num">31</span>
+                    
+                    
+                </div>
+            </div>
+        </div>
+        <div class="legend" style="margin-top:14px">
+            <span class="key"><span class="swatch" style="background:var(--maroon)"></span> Overdue / High</span>
+            <span class="key"><span class="swatch" style="background:var(--gold)"></span> Medium</span>
+            <span class="key"><span class="swatch" style="background:var(--taupe-light)"></span> Low</span>
+            <span class="key"><span class="swatch" style="background:var(--success)"></span> Completed</span>
+        </div>
+    </div>
+
+    <!-- ============ JOB SCOPE (existing functionality) ============ -->
+    <div class="card card-pad" style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+                <p class="eyebrow" style="margin:0">Charter</p>
+                <h2 class="card-title">Job Scope &amp; Responsibilities</h2>
+            </div>
+        </div>
+
+        <div class="task-list">
+            
+        </div>
+        <div class="empty" style="padding:20px">
+            <b>No responsibilities defined yet</b><span>Add one below.</span>
+        </div>
+
+        <form action="/groups/325/scopes" method="post" class="form-grid" style="margin-top:16px;grid-template-columns:2fr 1fr auto">
+            <div class="field"><label>New responsibility</label>
+                <input name="description" required placeholder="e.g. Venue arrangements"></div>
+            <div class="field"><label>Assignee</label>
+                <select name="assigneeId">
+                    <option value="">— Unassigned —</option>
+                    
+                </select></div>
+            <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add</button></div>
+        </form>
+    </div>
+
+    <!-- ============ MEMBERS & FILES (existing functionality) ============ -->
+    <div class="dash-grid" style="margin-top:20px">
+
+        <!-- files -->
+        <div class="card card-pad">
+            <div style="margin-bottom:16px">
+                <p class="eyebrow" style="margin:0">Documents</p>
+                <h2 class="card-title">Files</h2>
+                <p class="card-sub">PDF · DOCX · XLSX · PNG · JPG · ZIP — max 10 MB</p>
+            </div>
+
+            <!-- previews -->
+            
+
+            <form action="/groups/325/files" method="post" enctype="multipart/form-data" class="form-grid" style="grid-template-columns:2fr 1.5fr 1.5fr auto">
+                <div class="field"><label>File</label><input type="file" name="file" required></div>
+                <div class="field"><label>Category</label>
+                    <select name="category">
+                        <option value="Meeting Minutes">Meeting Minutes</option>
+                        <option value="Planning Documents">Planning Documents</option>
+                        <option value="Designs &amp; Posters">Designs &amp; Posters</option>
+                        <option value="Budget &amp; Finance">Budget &amp; Finance</option>
+                        <option value="Vendor Information">Vendor Information</option>
+                        <option value="Other Documents">Other Documents</option>
+                    </select></div>
+                <div class="field"><label>Display name</label>
+                    <input name="displayName" placeholder="Optional"></div>
+                <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Upload</button></div>
+            </form>
+
+            <div style="margin-top:14px">
+                
+                <div class="empty" style="padding:18px">
+                    <b>No documents yet</b><span>Upload the first one above.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast show">
+    <span>Task added to Planning.</span>
+</div>
+<script>
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); }, 2800);
+    setTimeout(() => { const t = document.getElementById('toast'); if (t) t.remove(); }, 3200);
+</script>
+<script>
+    function toggleSidebar() {
+        const sb = document.getElementById('app-sidebar');
+        const ov = document.getElementById('sidebar-overlay');
+        if (sb && ov) { sb.classList.toggle('mobile-open'); ov.classList.toggle('show'); }
+    }
+    function toggleEvent(btn) {
+        btn.classList.toggle('open');
+        btn.nextElementSibling.classList.toggle('open');
+    }
+    function toggleCollapsible(id) { document.getElementById(id).classList.toggle('open'); }
+
+    // ---- only one popover/edit form open at a time ----
+    // opening any <details> closes all other open ones on the page,
+    // so edit boxes never stack over each other or cover other buttons
+    document.addEventListener('toggle', (e) => {
+        if (!e.target.open) return;
+        document.querySelectorAll('details[open]').forEach(d => { if (d !== e.target) d.open = false; });
+    }, true);
+
+    // ---- centered modal dialogs ----
+    function openModal(id) {
+        closeModal();
+        const m = document.getElementById(id);
+        if (m) { m.classList.add('show'); document.body.style.overflow = 'hidden'; }
+    }
+    function closeModal() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
+        document.body.style.overflow = '';
+    }
+    // close on backdrop click and Escape
+    document.addEventListener('click', (e) => {
+        if (e.target.classList && e.target.classList.contains('modal-backdrop')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ---- always start with popovers closed (browser back restores open state) ----
+    window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('details[open]').forEach(d => { d.open = false; });
+    });
+
+    // ---- scroll preservation across form POSTs ----
+    // every form submit stores the current scroll position; on page load,
+    // if the previous page was the same URL, restore it so the user
+    // stays where they were after toggling/uploading/etc.
+    document.addEventListener('submit', () => {
+        try { sessionStorage.setItem('ef-scroll', JSON.stringify({ url: location.pathname, y: window.scrollY })); } catch (e) {}
+    }, true);
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem('ef-scroll') || 'null');
+            if (saved && saved.url === location.pathname) {
+                window.scrollTo(0, saved.y);
+            }
+            sessionStorage.removeItem('ef-scroll');
+        } catch (e) {}
+    });
+</script>
+</body>
+</html>
