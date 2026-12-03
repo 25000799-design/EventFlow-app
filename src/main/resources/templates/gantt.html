@@ -105,7 +105,7 @@
     </p>
 </div>
 
-<script th:if="${todayPx != null and todayPx > 400}">
+<script th:if="${todayPx != null and todayPx > 400}" th:inline="javascript">
     // on load, scroll the timeline to bring the TODAY marker into view
     window.addEventListener('DOMContentLoaded', () => {
         const scroller = document.querySelector('.gantt-scroll');

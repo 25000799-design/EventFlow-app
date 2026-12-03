@@ -23,7 +23,7 @@
             </p>
         </div>
         <div style="display:flex;gap:10px">
-            <button class="btn btn-gold" onclick="copySheet()">⧉ Copy for Google Sheets</button>
+            <button class="btn btn-gold" onclick="copySheet()">⧉ Copy as Gantt chart</button>
             <a class="btn btn-ghost" th:href="@{/events/{id}/gantt(id=${event.id})}">▤ Timeline</a>
         </div>
     </div>
@@ -63,32 +63,132 @@
     </div>
 
     <p style="font-size:11.5px;color:var(--taupe);margin-top:14px">
-        This page reflects the database in real time. To bring the data into a Google Sheet: click
-        <b>Copy for Google Sheets</b>, open your sheet, click cell A1, and paste — columns align automatically.
-        Re-copy any time you want refreshed data.
+        This page reflects the database in real time. <b>Copy as Gantt chart</b> puts the whole timeline on your
+        clipboard (division-grouped rows, one column per day, coloured by status: green = complete,
+        purple = on-going, cream = not started). Open your Google Sheet, click cell A1, paste — the
+        grid, colours and day columns come across ready to edit. Status text is fully editable once pasted.
     </p>
 </div>
 
 <div th:replace="~{layout :: toast}"></div>
 <script th:replace="~{layout :: toastScript}"></script>
 <script th:replace="~{layout :: sidebarScript}"></script>
-<script>
-    // copy table as tab-separated text, ready to paste into Google Sheets
-    function copySheet() {
-        const rows = [...document.querySelectorAll('#sheetTable tr')];
-        const lines = rows.map(r =>
-            [...r.querySelectorAll('th,td')].map(c => c.innerText.trim()).join('\t')
-        ).join('\n');
-        navigator.clipboard.writeText(lines)
-            .then(() => toast('✓ Copied — paste into your Google Sheet at cell A1'))
-            .catch(() => {
-                // fallback for older browsers
-                const ta = document.createElement('textarea');
-                ta.value = lines; document.body.appendChild(ta);
-                ta.select(); document.execCommand('copy'); ta.remove();
-                toast('✓ Copied — paste into your Google Sheet at cell A1');
-            });
+<script th:inline="javascript">
+    // ---- self-contained toast (page-level) ----
+    function notify(msg) {
+        let el = document.getElementById('sheetToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'sheetToast';
+            el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#312019;color:#FFFDF9;border-left:3px solid #B99A65;border-radius:12px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(41,26,17,.25);transition:all .3s;transform:translateY(80px);opacity:0';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        requestAnimationFrame(() => { el.style.transform = 'translateY(0)'; el.style.opacity = '1'; });
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.transform = 'translateY(80px)'; el.style.opacity = '0'; }, 2800);
     }
+
+    // ---- task data injected from the model (Thymeleaf inlines a JSON string) ----
+    const tasks = JSON.parse(/*[[${tasksJson}]]*/ '[]');
+
+    function fmtD(d) { return d ? d.split('-').reverse().join('/') : ''; }
+
+    // ---- build the Google Sheets Gantt grid (like the reference screenshot) ----
+    // structure: [Division, Task, PIC(assignee), Status, ...one column per day]
+    // day cells are coloured by task status; division rows are headers
+    function buildGanttHtml() {
+        // collect date range (all start/due days)
+        const days = [];
+        const byDivision = {};
+        tasks.forEach(t => {
+            (byDivision[t.division] = byDivision[t.division] || []).push(t);
+        });
+        let min = null, max = null;
+        tasks.forEach(t => {
+            [t.start, t.due].forEach(d => {
+                if (!d) return;
+                if (!min || d < min) min = d;
+                if (!max || d > max) max = d;
+            });
+        });
+        if (!min || !max) return null;
+        // cap range at ~120 day columns to keep sheets manageable
+        const DAY = 86400000;
+        let startMs = new Date(min + 'T00:00').getTime();
+        let endMs = new Date(max + 'T00:00').getTime();
+        if (endMs - startMs > 120 * DAY) endMs = startMs + 120 * DAY;
+        for (let m = startMs; m <= endMs; m += DAY) days.push(new Date(m));
+
+        const STATUS_COLORS = {
+            'DONE':      '#d9ead3',  // green
+            'IN_PROGRESS': '#d9d2e9', // purple
+            'TODO':      '#f3f0e8'   // cream
+        };
+        let html = '<table border="1" style="border-collapse:collapse"><tr>';
+        html += '<th>Division</th><th>Task</th><th>PIC</th><th>Status</th><th>Start</th><th>Due</th>';
+        days.forEach(d => {
+            html += '<th>' + (d.getDate()) + '/' + (d.getMonth() + 1) + '</th>';
+        });
+        html += '</tr>';
+
+        Object.keys(byDivision).forEach(div => {
+            // division header row
+            html += '<tr><td colspan="' + (days.length + 6) + '" style="background:#e6d5c3;font-weight:bold">' + div + '</td></tr>';
+            byDivision[div].forEach(t => {
+                const st = STATUS_COLORS[t.status] || '#f3f0e8';
+                html += '<tr>';
+                html += '<td></td>';
+                html += '<td>' + t.task + '</td>';
+                html += '<td>' + t.pic + '</td>';
+                html += '<td style="background:' + st + '">' + t.statusLabel + '</td>';
+                html += '<td>' + fmtD(t.start) + '</td>';
+                html += '<td>' + fmtD(t.due) + '</td>';
+                // day cells: filled when within start..due
+                days.forEach(d => {
+                    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    const inRange = t.start && t.due && iso >= t.start && iso <= t.due;
+                    html += '<td style="background:' + (inRange ? st : 'white') + '"></td>';
+                });
+                html += '</tr>';
+            });
+        });
+        html += '</table>';
+        return html;
+    }
+
+    function buildPlainText() {
+        const rows = [ ];
+        rows.push(['Division', 'Task', 'PIC', 'Status', 'Start', 'Due']);
+        tasks.forEach(t => rows.push([t.division, t.task, t.pic, t.statusLabel, fmtD(t.start), fmtD(t.due)]));
+        return rows.map(r => r.join('\t')).join('\n');
+    }
+
+    function copySheet() {
+        const html = buildGanttHtml();
+        const text = buildPlainText();
+        const done = () => notify('✓ Copied as a Gantt chart — paste into your Google Sheet at cell A1');
+        const fail = () => notify('⚠ Copy failed — your browser blocked clipboard access');
+        if (navigator.clipboard && window.ClipboardItem) {
+            const item = new ClipboardItem({
+                'text/html': new Blob([html], { type: 'text/html' }),
+                'text/plain': new Blob([text], { type: 'text/plain' })
+            });
+            navigator.clipboard.write([item]).then(done).catch(() => legacyCopy(text, done, fail));
+        } else {
+            legacyCopy(text, done, fail);
+        }
+    }
+
+    function legacyCopy(text, done, fail) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy') ? done() : fail(); }
+        catch (e) { fail(); }
+        ta.remove();
+    }
+
     // auto-refresh every 30 seconds so the sheet stays in sync while open
     setTimeout(() => location.reload(), 30000);
 </script>

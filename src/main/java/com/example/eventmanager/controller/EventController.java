@@ -428,6 +428,26 @@ public class EventController {
         model.addAttribute("page", "sheet");
         model.addAttribute("tasks", tasks);
         model.addAttribute("dtFmt", DT_FMT);
+        // JSON payload for the copy-to-sheets script
+        record SheetTask(String division, String task, String pic, String status, String statusLabel,
+                         String start, String due) {}
+        DateTimeFormatter isoDate = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        List<SheetTask> sheetTasks = tasks.stream().map(t -> new SheetTask(
+                t.getGroup().getName(),
+                t.getTitle(),
+                t.getAssignee() != null ? t.getAssignee().getName() : "Unassigned",
+                t.getStatus().name(),
+                t.getStatus() == Task.Status.DONE ? "Complete"
+                        : (t.getStatus() == Task.Status.IN_PROGRESS ? "On-going" : "Not started"),
+                t.getStartDateTime() != null ? t.getStartDateTime().format(isoDate) : "",
+                t.getDueDateTime() != null ? t.getDueDateTime().format(isoDate) : ""
+        )).toList();
+        try {
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(sheetTasks);
+            model.addAttribute("tasksJson", json);
+        } catch (Exception e) {
+            model.addAttribute("tasksJson", "[]");
+        }
         return "sheet";
     }
 
