@@ -94,6 +94,10 @@
 
     // ---- task data injected from the model (Thymeleaf inlines a JSON string) ----
     const tasks = JSON.parse(/*[[${tasksJson}]]*/ '[]');
+    // the program's own date — the grid always extends at least this far
+    // (Thymeleaf may wrap it in quotes depending on rendering; strip any)
+    const eventDateRaw = '[[${eventDateIso}]]';
+    const eventDateIso = eventDateRaw.replace(/"/g, '').replace(/'/g, '');
 
     function fmtD(d) { return d ? d.split('-').reverse().join('/') : ''; }
 
@@ -109,18 +113,21 @@
         });
         let min = null, max = null;
         tasks.forEach(t => {
-            [t.start, t.due].forEach(d => {
+            [t.start, t.due, t.completedAt].forEach(d => {
                 if (!d) return;
                 if (!min || d < min) min = d;
                 if (!max || d > max) max = d;
             });
         });
+        // the grid must extend to the day of the program, not just the furthest task
+        if (eventDateIso && (!max || eventDateIso > max)) max = eventDateIso;
+        if (!min) min = max;
         if (!min || !max) return null;
-        // cap range at ~120 day columns to keep sheets manageable
+        // cap at ~400 day columns so very long ranges still paste reasonably
         const DAY = 86400000;
         let startMs = new Date(min + 'T00:00').getTime();
         let endMs = new Date(max + 'T00:00').getTime();
-        if (endMs - startMs > 120 * DAY) endMs = startMs + 120 * DAY;
+        if (endMs - startMs > 400 * DAY) endMs = startMs + 400 * DAY;
         for (let m = startMs; m <= endMs; m += DAY) days.push(new Date(m));
 
         // progress-based colours, matching the website Gantt:
@@ -134,7 +141,7 @@
             if (!t.start) return 'white';
             if (iso < t.start) return 'white';                 // before start: no colour
             if (t.completedAt && iso >= t.completedAt) return 'green';  // green from completion date
-            if (iso >= t.due && iso <= todayIso) return 'red';  // overdue, up to today (future days stay yellow)
+            if (iso >= t.due) return 'red';                    // overdue (only reached while barEnd >= due)
             return 'yellow';                                   // active window
         }
         // today's date in the same ISO space the app uses
@@ -150,10 +157,11 @@
             // division header row
             html += '<tr><td colspan="' + (days.length + 6) + '" style="background:#e6d5c3;font-weight:bold">' + div + '</td></tr>';
             byDivision[div].forEach(t => {
-                // bar end: completion date if done, else due date (or today once overdue)
+                // bar end: completion date if done; otherwise the timeline stops at
+                // the earlier of due date and today — ongoing tasks never paint past today
                 let barEnd = t.due;
                 if (t.completedAt) barEnd = t.completedAt;
-                else if (todayIso > (t.due || '')) barEnd = todayIso;
+                else if (todayIso < (t.due || '')) barEnd = todayIso;
                 html += '<tr>';
                 html += '<td></td>';
                 html += '<td>' + t.task + '</td>';

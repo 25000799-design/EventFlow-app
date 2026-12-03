@@ -562,6 +562,8 @@ public class EventController {
         model.addAttribute("page", "sheet");
         model.addAttribute("tasks", tasks);
         model.addAttribute("dtFmt", DT_FMT);
+        model.addAttribute("eventDateIso", event.getEventDate() != null
+                ? event.getEventDate().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")) : "");
         // JSON payload for the copy-to-sheets script
         record SheetTask(String division, String task, String pic, String status, String statusLabel,
                          String start, String due, String completedAt) {}
