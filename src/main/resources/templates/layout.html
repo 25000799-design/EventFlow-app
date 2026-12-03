@@ -17,16 +17,19 @@
 
     <!-- Main menu -->
     <div class="sidebar-scroll">
-        <p class="nav-label">Main Menu</p>
-        <a th:href="@{/}"
-           th:classappend="${page == 'events'} ? 'active' : ''"
-           class="nav-item">
-            <span class="icon">◈</span> My Events
-        </a>
+        <!-- Guests only see their invited event below; no general navigation. -->
+        <th:block th:if="${viewer != null}">
+            <p class="nav-label">Main Menu</p>
+            <a th:href="@{/}"
+               th:classappend="${page == 'events'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">◈</span> My Events
+            </a>
+        </th:block>
 
-        <p class="nav-label">My Events</p>
+        <p class="nav-label" th:text="${viewer != null} ? 'My Events' : 'Invited Event'">My Events</p>
 
-        <div th:if="${events.isEmpty()}" class="nav-item" style="cursor:default;color:var(--taupe)">
+        <div th:if="${events.isEmpty() and viewer != null}" class="nav-item" style="cursor:default;color:var(--taupe)">
             No events yet.
         </div>
 

@@ -12,7 +12,7 @@
     <!-- ============ HEADER ============ -->
     <div class="page-head">
         <div>
-            <p class="eyebrow"><a class="crumb" th:href="@{/}">My Events</a> <span>›</span> Event Overview</p>
+            <p class="eyebrow"><a class="crumb" th:href="@{/}"><th:block th:if="${viewer != null}">My Events</th:block><th:block th:unless="${viewer != null}">Event</th:block></a> <span>›</span> Event Overview</p>
             <h1 class="page-title" th:text="${currentEvent.name}">Event</h1>
         </div>
         <div style="display:flex;gap:10px">

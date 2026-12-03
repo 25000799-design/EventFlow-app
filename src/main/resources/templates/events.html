@@ -16,7 +16,7 @@
             <h1 class="page-title">My Events</h1>
             <p class="page-sub">Your portfolio at a glance — open an event to dive into its divisions, timeline and deadlines.</p>
         </div>
-        <details class="relative" id="newEventToggle">
+        <details class="relative" id="newEventToggle" th:if="${viewer != null}">
             <summary class="btn btn-gold">＋ New Event</summary>
             <form th:action="@{/events}" method="post"
                   class="card card-pad" style="position:absolute;right:0;margin-top:10px;z-index:60;width:320px">

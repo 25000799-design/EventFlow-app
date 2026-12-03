@@ -187,6 +187,15 @@ public class EventController {
 
     @GetMapping("/")
     public String eventsHome(HttpServletRequest request, Model model) {
+        // Guests only ever work on their invited event — send them straight there.
+        if (auth.currentUser(request).isEmpty()) {
+            jakarta.servlet.http.HttpSession guestSession = request.getSession(false);
+            Long invited = guestSession == null ? null
+                    : (Long) guestSession.getAttribute(AccessService.SESSION_SHARE_EVENT_ID);
+            if (invited != null && access.canAccessEvent(invited, request)) {
+                return "redirect:/events/" + invited;
+            }
+        }
         List<Event> events = visibleEvents(request);
         record EventCard(Event event, String status, String countdown, long tasks, long done,
                          long members, long divisions, int pct, long overdue, int daysToGo) {}
@@ -639,7 +648,14 @@ public class EventController {
                               HttpServletRequest request,
                               RedirectAttributes ra) {
         User owner = auth.currentUser(request).orElse(null);
-        if (owner == null) return "redirect:/login";
+        if (owner == null) {
+            // Guest editors (share-link grant, no account) can't create events.
+            jakarta.servlet.http.HttpSession guestSession = request.getSession(false);
+            Long invited = guestSession == null ? null
+                    : (Long) guestSession.getAttribute(AccessService.SESSION_SHARE_EVENT_ID);
+            flash(ra, "Only registered event managers can create events.");
+            return invited != null ? "redirect:/events/" + invited : "redirect:/login";
+        }
         if (name == null || name.isBlank()) {
             flash(ra, "Event name is required.");
             return "redirect:/";
@@ -674,6 +690,7 @@ public class EventController {
     }
 
     @PostMapping("/events/{id}/delete")
+    @org.springframework.transaction.annotation.Transactional
     public String deleteEvent(@PathVariable Long id, HttpServletRequest request, RedirectAttributes ra) {
         // Only the owner may delete an event, even with a valid edit link.
         if (!access.isOwnerOfEvent(id, request)) {
@@ -685,6 +702,8 @@ public class EventController {
             for (GroupDivision g : groupRepo.findByEventIdOrderByNameAsc(id)) {
                 deleteGroupContents(g);
             }
+            // Cut off every guest immediately: their session grant re-validates
+            // its link id per request, so removing the rows ends access.
             shareRepo.deleteByEventId(id);
             eventRepo.delete(e);
         }
@@ -697,9 +716,19 @@ public class EventController {
         for (GroupFile f : g.getFiles()) {
             storage.delete(f.getStoredFileName());
         }
-        taskRepo.deleteAll(taskRepo.findByGroupId(g.getId()));
+        // Scopes and tasks reference members (assignee FK) — clear before deleting members.
+        for (JobScope s : jobScopeRepo.findByGroupIdOrderByCompletedAscIdAsc(g.getId())) {
+            s.setAssignee(null);
+        }
         jobScopeRepo.deleteAll(jobScopeRepo.findByGroupIdOrderByCompletedAscIdAsc(g.getId()));
+        for (Task t : taskRepo.findByGroupId(g.getId())) {
+            t.setAssignee(null);
+        }
+        taskRepo.deleteAll(taskRepo.findByGroupId(g.getId()));
         fileRepo.deleteAll(fileRepo.findByGroupIdOrderByUploadedAtDesc(g.getId()));
+        // Group.leader points at a member — null it before members go.
+        g.setLeader(null);
+        groupRepo.saveAndFlush(g);
         memberRepo.deleteAll(g.getMembers());
         groupRepo.delete(g);
         groupRepo.flush();
