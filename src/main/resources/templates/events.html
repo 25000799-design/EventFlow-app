@@ -93,9 +93,14 @@
         </a>
     </div>
 
-    <!-- Empty state -->
+    <!-- Empty state (no events at all) -->
     <div th:if="${cards.isEmpty()}" class="card empty">
         <div class="empty-icon">❧</div><b>No events yet</b><span>Create your first event with the button above to begin planning.</span>
+    </div>
+
+    <!-- Empty state (filter hides everything) -->
+    <div class="card empty" id="filterEmpty" style="display:none">
+        <div class="empty-icon">🔍</div><b id="filterEmptyTitle">No events here</b><span id="filterEmptyText">Try another filter.</span>
     </div>
 </div>
 
@@ -104,14 +109,32 @@
 <script th:replace="~{layout :: sidebarScript}"></script>
 <script>
     // client-side filtering of rendered cards by status
+    const emptyMsgs = {
+        all:       ['No events here',      'Create your first event to begin planning.'],
+        live:      ['No live events',      'Events become live once a task is in progress.'],
+        upcoming:  ['No upcoming events',  'Events with a future date and no started work appear here.'],
+        completed: ['No completed events', 'Events wrap up when every task is done or the date has passed.']
+    };
     document.querySelectorAll('#filterBar .filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             const f = btn.dataset.filter;
+            let visible = 0;
             document.querySelectorAll('#eventsGrid .event-card').forEach(card => {
-                card.style.display = (f === 'all' || card.dataset.status === f) ? '' : 'none';
+                const show = (f === 'all' || card.dataset.status === f);
+                card.style.display = show ? '' : 'none';
+                if (show) visible++;
             });
+            const empty = document.getElementById('filterEmpty');
+            const hasCards = document.querySelectorAll('#eventsGrid .event-card').length > 0;
+            if (hasCards && visible === 0) {
+                document.getElementById('filterEmptyTitle').textContent = emptyMsgs[f][0];
+                document.getElementById('filterEmptyText').textContent = emptyMsgs[f][1];
+                empty.style.display = '';
+            } else {
+                empty.style.display = 'none';
+            }
         });
     });
 </script>
