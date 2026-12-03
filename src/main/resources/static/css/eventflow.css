@@ -541,7 +541,7 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 
 .gantt-row { display: flex; align-items: stretch; min-width: 880px; }
 .gantt-label {
-    width: 320px; flex-shrink: 0; position: sticky; left: 0; z-index: 6;
+    width: 320px; flex-shrink: 0; position: sticky; left: 0; z-index: 30;
     background: var(--ivory); border-right: 1px solid var(--beige);
     border-bottom: 1px solid var(--beige-soft); padding: 10px 16px;
     display: flex; align-items: center; gap: 10px;
@@ -705,7 +705,7 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 .share-alert.success { background: #e7f0e6; color: #2f5d34; border-color: rgba(47,93,52,.2); }
 
 /* ---- gantt progress segments (yellow=ongoing, red=overdue, green=completed) ---- */
-.g-bar-group { position: absolute; top: 10px; bottom: 10px; left: 0; right: 0; z-index: 20; }
+.g-bar-group { position: absolute; top: 10px; bottom: 10px; left: 0; right: 0; z-index: 5; }
 .g-seg {
     position: absolute; top: 50%; transform: translateY(-50%);
     height: 22px; border-radius: 6px;
