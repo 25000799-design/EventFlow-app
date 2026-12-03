@@ -657,7 +657,7 @@ public class EventController {
             flash(ra, "Task title is required.");
             return "redirect:/groups/" + groupId;
         }
-        LocalDateTime start = parseDateTime(startDate, startTime, null);
+        LocalDateTime start = parseDateTime(startDate, startTime, "09:00");
         LocalDateTime due = parseDateTime(dueDate, dueTime);
         String dateError = validateDateOrder(start, due);
         if (dateError != null) {
@@ -694,7 +694,7 @@ public class EventController {
                              RedirectAttributes ra) {
         Task existing = taskRepo.findById(id).orElse(null);
         if (existing == null) return "redirect:/";
-        LocalDateTime start = parseDateTime(startDate, startTime, null);
+        LocalDateTime start = parseDateTime(startDate, startTime, "09:00");
         LocalDateTime due = parseDateTime(dueDate, dueTime);
         String dateError = validateDateOrder(start, due);
         if (dateError != null) {
@@ -883,7 +883,6 @@ public class EventController {
         }
         return null;
     }
-
     private LocalDateTime parseDateTime(String date, String time, String defaultTime) {
         if (date == null || date.isBlank()) return null;
         String t = (time == null || time.isBlank()) ? defaultTime : time;
