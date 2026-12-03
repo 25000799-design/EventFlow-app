@@ -5,11 +5,14 @@ import com.example.eventmanager.model.GroupDivision;
 import com.example.eventmanager.model.JobScope;
 import com.example.eventmanager.model.Task;
 import com.example.eventmanager.model.TeamMember;
+import com.example.eventmanager.model.User;
 import com.example.eventmanager.repository.EventRepository;
 import com.example.eventmanager.repository.GroupDivisionRepository;
 import com.example.eventmanager.repository.JobScopeRepository;
 import com.example.eventmanager.repository.TaskRepository;
 import com.example.eventmanager.repository.TeamMemberRepository;
+import com.example.eventmanager.repository.UserRepository;
+import com.example.eventmanager.service.AuthService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -25,20 +28,37 @@ public class SampleDataInitializer implements CommandLineRunner {
     private final TaskRepository taskRepo;
     private final TeamMemberRepository memberRepo;
     private final JobScopeRepository jobScopeRepo;
+    private final UserRepository userRepo;
+    private final AuthService auth;
 
     public SampleDataInitializer(EventRepository eventRepo, GroupDivisionRepository groupRepo,
                                  TaskRepository taskRepo, TeamMemberRepository memberRepo,
-                                 JobScopeRepository jobScopeRepo) {
+                                 JobScopeRepository jobScopeRepo, UserRepository userRepo,
+                                 AuthService auth) {
         this.eventRepo = eventRepo;
         this.groupRepo = groupRepo;
         this.taskRepo = taskRepo;
         this.memberRepo = memberRepo;
         this.jobScopeRepo = jobScopeRepo;
+        this.userRepo = userRepo;
+        this.auth = auth;
     }
 
     @Override
     public void run(String... args) {
-        if (eventRepo.count() > 0) return;
+        if (eventRepo.count() > 0) {
+            // Legacy databases: claim any events created before authentication existed.
+            User legacyOwner = userRepo.findByEmailIgnoreCase("owner@eventflow.app")
+                    .orElseGet(() -> userRepo.save(auth.register("owner@eventflow.app", "Aisya Rahman", "eventflow123")));
+            eventRepo.findAll().stream()
+                    .filter(e -> e.getOwner() == null)
+                    .forEach(e -> { e.setOwner(legacyOwner); eventRepo.save(e); });
+            return;
+        }
+
+        // Demo account that owns the sample events (owner@eventflow.app / eventflow123)
+        User owner = userRepo.findByEmailIgnoreCase("owner@eventflow.app")
+                .orElseGet(() -> userRepo.save(auth.register("owner@eventflow.app", "Aisya Rahman", "eventflow123")));
 
         // ---- Event 1: Annual University Gala 2027 ----
         Event gala = new Event(
@@ -46,6 +66,7 @@ public class SampleDataInitializer implements CommandLineRunner {
                 LocalDate.now().plusDays(45),
                 "The flagship black-tie gala celebrating the university's 60th anniversary. 350 guests including alumni, faculty, and industry partners.");
         gala.setVenue("Grand Ballroom, Hotel Meridien");
+        gala.setOwner(owner);
         eventRepo.save(gala);
 
         GroupDivision logistics = group(gala, "Logistics", "Venue, equipment, transportation and on-the-day coordination.");
@@ -108,6 +129,7 @@ public class SampleDataInitializer implements CommandLineRunner {
                 LocalDate.now().plusDays(90),
                 "An evening of performances and auctions raising funds for the campus scholarship fund. Target: RM 100,000.");
         charity.setVenue("University Amphitheatre");
+        charity.setOwner(owner);
         eventRepo.save(charity);
 
         GroupDivision cLogi = group(charity, "Logistics", "Amphitheatre setup, safety and logistics.");

@@ -63,11 +63,15 @@
 
     <!-- Bottom -->
     <div class="sidebar-foot">
-        <div class="foot-avatar">A</div>
+        <div class="foot-avatar" th:text="${viewer != null and viewer.username != null} ? ${#strings.toUpperCase(#strings.substring(viewer.username,0,1))} : (${guestName != null} ? ${#strings.toUpperCase(#strings.substring(guestName,0,1))} : 'E')">A</div>
         <div class="foot-meta">
-            <div class="foot-name">Aisya Rahman</div>
-            <div class="foot-role">Event Director</div>
+            <div class="foot-name" th:text="${viewer != null and viewer.username != null} ? ${viewer.username} : (${guestName != null} ? ${guestName} : 'Editor')">Aisya Rahman</div>
+            <div class="foot-role" th:text="${viewer != null} ? 'Event Manager' : 'Editor'">Event Director</div>
         </div>
+        <form th:if="${viewer != null}" th:action="@{/logout}" method="post" style="margin-left:auto">
+            <button type="submit" title="Log out"
+                    style="background:none;border:none;cursor:pointer;color:var(--taupe);font-size:16px">⎋</button>
+        </form>
     </div>
 </aside>
 

@@ -25,6 +25,11 @@ public class Event {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** Creator of this event; null only for legacy rows before authentication existed. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
     public Event() {}
 
     public Event(String name, LocalDate eventDate, String description) {
@@ -50,4 +55,7 @@ public class Event {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public User getOwner() { return owner; }
+    public void setOwner(User owner) { this.owner = owner; }
 }

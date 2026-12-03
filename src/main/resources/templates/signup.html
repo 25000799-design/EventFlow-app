@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Sign Up')}"></head>
+<body class="bg-cream text-charcoal min-h-screen" style="display:flex;align-items:center;justify-content:center;padding:24px">
+
+<div style="width:min(420px,100%)">
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:28px">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name" style="font-size:20px">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <div class="card card-pad" style="padding:32px">
+        <h1 class="page-title" style="font-size:26px;margin-bottom:6px">Create your account</h1>
+        <p style="color:var(--taupe);font-size:14px;margin-bottom:24px">Be the creator of your own events.</p>
+
+        <div th:if="${error}" class="share-alert danger" style="margin-bottom:16px">
+            <span th:text="${error}">Error</span>
+        </div>
+
+        <form th:action="@{/signup}" method="post" style="display:grid;gap:14px">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" required autofocus minlength="3" maxlength="40"
+                       pattern="[A-Za-z0-9._-]{3,40}" title="3–40 characters: letters, numbers, dots, dashes, underscores"
+                       placeholder="e.g. aisya_rahman" th:value="${prevUsername}">
+            </div>
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" required autocomplete="email"
+                       placeholder="you@example.com" th:value="${prevEmail}">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required minlength="8"
+                       autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+            <div class="field">
+                <label for="confirm">Confirm password</label>
+                <input id="confirm" name="confirm" type="password" required minlength="8"
+                       autocomplete="new-password" placeholder="Repeat your password">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Create Account</button>
+        </form>
+
+        <p style="text-align:center;font-size:13px;color:var(--taupe);margin-top:18px">
+            Already have an account? <a th:href="@{/login}" style="color:var(--coffee);font-weight:600">Log in</a>
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

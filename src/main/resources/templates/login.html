@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Login')}"></head>
+<body class="bg-cream text-charcoal min-h-screen" style="display:flex;align-items:center;justify-content:center;padding:24px">
+
+<div style="width:min(420px,100%)">
+    <!-- Brand -->
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:28px">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name" style="font-size:20px">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <div class="card card-pad" style="padding:32px">
+        <h1 class="page-title" style="font-size:26px;margin-bottom:6px">Welcome back</h1>
+        <p style="color:var(--taupe);font-size:14px;margin-bottom:24px">Sign in to manage your events.</p>
+
+        <div th:if="${error}" class="share-alert danger" style="margin-bottom:16px">
+            <span th:text="${error}">Incorrect email or password. Please try again.</span>
+        </div>
+        <div th:if="${param.created}" class="share-alert success" style="margin-bottom:16px">
+            Account created — you can sign in now.
+        </div>
+
+        <form th:action="@{/login}" method="post" style="display:grid;gap:14px">
+            <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" required autofocus autocomplete="email"
+                       placeholder="you@example.com" th:value="${param.email}">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required autocomplete="current-password"
+                       placeholder="Your password">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Login</button>
+        </form>
+
+        <p style="text-align:center;font-size:13px;color:var(--taupe);margin-top:18px">
+            Don't have an account yet? <a th:href="@{/signup}" style="color:var(--coffee);font-weight:600">Sign up here</a>.
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

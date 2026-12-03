@@ -6,3 +6,7 @@ uploads/
 *.iml
 .vscode/
 .DS_Store
+target/
+data/
+uploads/
+.mvn/wrapper/*.jar

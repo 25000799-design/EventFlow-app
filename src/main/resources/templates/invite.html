@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments :: head('Event Invitation')}"></head>
+<body class="bg-cream text-charcoal min-h-screen" style="display:flex;align-items:center;justify-content:center;padding:24px">
+
+<div style="width:min(460px,100%)">
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:28px">
+        <div class="brand-mark">E</div>
+        <div>
+            <div class="brand-name" style="font-size:20px">EventFlow</div>
+            <div class="brand-sub">Atelier of Events</div>
+        </div>
+    </div>
+
+    <!-- Invalid / revoked link -->
+    <div class="card card-pad" th:if="${invalid}" style="padding:32px;text-align:center">
+        <div style="font-size:40px;margin-bottom:10px">🔒</div>
+        <h1 class="page-title" style="font-size:22px;margin-bottom:8px">Link unavailable</h1>
+        <p style="color:var(--taupe);font-size:14px">
+            This sharing link is invalid or has been revoked by the event owner.<br>
+            Ask the event creator for a fresh link if you still need access.
+        </p>
+        <a class="btn btn-ghost" th:href="@{/login}" style="margin-top:18px;display:inline-flex">Go to login</a>
+    </div>
+
+    <!-- Valid invite -->
+    <div class="card card-pad" th:if="${link != null}" style="padding:32px">
+        <p class="eyebrow" style="margin-bottom:6px">You've been invited to collaborate</p>
+        <h1 class="page-title" style="font-size:24px;margin-bottom:10px" th:text="${link.event.name}">Event</h1>
+        <div class="hero-meta" style="margin-bottom:6px">
+            <span th:if="${link.event.eventDate != null}">
+                🗓 <span th:text="${#temporals.format(link.event.eventDate, 'd MMMM yyyy')}">date</span>
+            </span>
+            <span th:if="${link.event.venue != null}">📍 <span th:text="${link.event.venue}">venue</span></span>
+        </div>
+        <p style="color:var(--taupe);font-size:14px;margin-bottom:22px">
+            Invited by <b style="color:var(--coffee)" th:text="${link.createdBy.username}">creator</b>.
+            You can view and edit this event right away — no account needed.
+        </p>
+        <form th:action="@{/invite/{token}/join(token=${token})}" method="post" style="display:grid;gap:12px">
+            <div class="field">
+                <label for="guestName">Your display name (optional)</label>
+                <input id="guestName" name="guestName" type="text" maxlength="40"
+                       placeholder="Leave empty to appear as 'Editor'">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+                Open event &amp; start editing
+            </button>
+        </form>
+        <p style="text-align:center;font-size:13px;color:var(--taupe);margin-top:18px">
+            Have an account? <a th:href="@{/login}" style="color:var(--coffee);font-weight:600">Log in</a> to also see your own events.
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

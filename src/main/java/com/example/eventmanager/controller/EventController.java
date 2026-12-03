@@ -4,15 +4,22 @@ import com.example.eventmanager.model.Event;
 import com.example.eventmanager.model.GroupDivision;
 import com.example.eventmanager.model.GroupFile;
 import com.example.eventmanager.model.JobScope;
+import com.example.eventmanager.model.ShareLink;
 import com.example.eventmanager.model.Task;
 import com.example.eventmanager.model.TeamMember;
+import com.example.eventmanager.model.User;
 import com.example.eventmanager.repository.EventRepository;
 import com.example.eventmanager.repository.GroupDivisionRepository;
 import com.example.eventmanager.repository.GroupFileRepository;
 import com.example.eventmanager.repository.JobScopeRepository;
+import com.example.eventmanager.repository.ShareLinkRepository;
 import com.example.eventmanager.repository.TaskRepository;
 import com.example.eventmanager.repository.TeamMemberRepository;
+import com.example.eventmanager.service.AccessService;
+import com.example.eventmanager.service.AuthService;
 import com.example.eventmanager.service.FileStorageService;
+import com.example.eventmanager.service.ShareLinkService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -46,11 +53,16 @@ public class EventController {
     private final JobScopeRepository jobScopeRepo;
     private final GroupFileRepository fileRepo;
     private final FileStorageService storage;
+    private final AuthService auth;
+    private final AccessService access;
+    private final ShareLinkService shareLinks;
+    private final ShareLinkRepository shareRepo;
 
     public EventController(EventRepository eventRepo, GroupDivisionRepository groupRepo,
                            TaskRepository taskRepo, TeamMemberRepository memberRepo,
                            JobScopeRepository jobScopeRepo, GroupFileRepository fileRepo,
-                           FileStorageService storage) {
+                           FileStorageService storage, AuthService auth, AccessService access,
+                           ShareLinkService shareLinks, ShareLinkRepository shareRepo) {
         this.eventRepo = eventRepo;
         this.groupRepo = groupRepo;
         this.taskRepo = taskRepo;
@@ -58,11 +70,54 @@ public class EventController {
         this.jobScopeRepo = jobScopeRepo;
         this.fileRepo = fileRepo;
         this.storage = storage;
+        this.auth = auth;
+        this.access = access;
+        this.shareLinks = shareLinks;
+        this.shareRepo = shareRepo;
     }
 
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     // ---------- Helpers ----------
+
+    /**
+     * Share state for the page header: whether the viewer owns this event,
+     * their display name, and the active invite link (owners only).
+     */
+    private void viewerModel(HttpServletRequest request, Event event, Model model) {
+        User user = auth.currentUser(request).orElse(null);
+        boolean owner = event != null && user != null && event.getOwner() != null
+                && event.getOwner().getId().equals(user.getId());
+        model.addAttribute("viewer", user);
+        model.addAttribute("isOwner", owner);
+        // Guests (share-link editors) expose their temporary session display name.
+        model.addAttribute("guestName", owner ? null : access.guestName(request));
+        model.addAttribute("ownerName", event != null && event.getOwner() != null ? event.getOwner().getUsername() : null);
+        model.addAttribute("activeShareLink", owner ? shareLinks.activeLink(event.getId()).orElse(null) : null);
+        model.addAttribute("baseUrl", request.getScheme() + "://" + request.getServerName()
+                + (request.getServerPort() == 80 || request.getServerPort() == 443 ? "" : ":" + request.getServerPort()));
+    }
+
+    /**
+     * Events visible to the current viewer: everything they own, plus events
+     * shared with them via a live invite link. Owners see their own first.
+     */
+    private List<Event> visibleEvents(HttpServletRequest request) {
+        List<Event> result = new ArrayList<>();
+        User user = auth.currentUser(request).orElse(null);
+        if (user != null) {
+            result.addAll(eventRepo.findByOwnerOrderByCreatedAtDesc(user));
+        }
+        jakarta.servlet.http.HttpSession session = request.getSession(false);
+        Long sharedEventId = session == null ? null
+                : (Long) session.getAttribute(AccessService.SESSION_SHARE_EVENT_ID);
+        if (sharedEventId != null && access.canAccessEvent(sharedEventId, request)) {
+            eventRepo.findById(sharedEventId).ifPresent(ev -> {
+                if (!result.stream().anyMatch(e -> e.getId().equals(ev.getId()))) result.add(ev);
+            });
+        }
+        return result;
+    }
 
     private String countdown(Event event) {
         if (event.getEventDate() == null) return null;
@@ -131,8 +186,8 @@ public class EventController {
     // ---------- Landing page: all events ----------
 
     @GetMapping("/")
-    public String eventsHome(Model model) {
-        List<Event> events = eventRepo.findAll();
+    public String eventsHome(HttpServletRequest request, Model model) {
+        List<Event> events = visibleEvents(request);
         record EventCard(Event event, String status, String countdown, long tasks, long done,
                          long members, long divisions, int pct, long overdue, int daysToGo) {}
         List<EventCard> cards = new ArrayList<>();
@@ -156,6 +211,7 @@ public class EventController {
         model.addAttribute("totalDone", totalDone);
         model.addAttribute("totalOverdue", totalOverdue);
         sidebarModel(model, events);
+        viewerModel(request, null, model);
         model.addAttribute("page", "events");
         model.addAttribute("activeEventId", (Long) null);
         model.addAttribute("activeGroupId", (Long) null);
@@ -165,14 +221,15 @@ public class EventController {
     // ---------- Dashboard ----------
 
     @GetMapping("/events/{id}")
-    public String dashboard(@PathVariable Long id, Model model) {
-        List<Event> events = eventRepo.findAll();
+    public String dashboard(@PathVariable Long id, HttpServletRequest request, Model model) {
+        List<Event> events = visibleEvents(request);
         Event current = eventRepo.findById(id).orElse(null);
         if (current == null) return "redirect:/";
         sidebarModel(model, events);
         model.addAttribute("activeEventId", current.getId());
         model.addAttribute("activeGroupId", (Long) null);
         model.addAttribute("page", "dashboard");
+        viewerModel(request, current, model);
         List<GroupDivision> groups = groupRepo.findByEventIdOrderByNameAsc(current.getId());
         List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(current.getId());
 
@@ -243,7 +300,7 @@ public class EventController {
     @GetMapping("/events/{id}/gantt")
     public String gantt(@PathVariable Long id,
                         @RequestParam(required = false) Long division,
-                        Model model) {
+                        HttpServletRequest request, Model model) {
         Event event = eventRepo.findById(id).orElse(null);
         if (event == null) return "redirect:/";
 
@@ -323,10 +380,11 @@ public class EventController {
             todayPx = (int) (Duration.between(min, now).toDays() * PX_PER_DAY);
         }
 
-        sidebarModel(model, eventRepo.findAll());
+        sidebarModel(model, visibleEvents(request));
         model.addAttribute("event", event);
         model.addAttribute("activeEventId", event.getId());
         model.addAttribute("activeGroupId", (Long) null);
+        viewerModel(request, event, model);
         model.addAttribute("page", "gantt");
         model.addAttribute("groups", shownGroups);
         model.addAttribute("allGroups", groups);
@@ -354,7 +412,7 @@ public class EventController {
     public String eventCalendar(@PathVariable Long id,
                                 @RequestParam(defaultValue = "month") String view,
                                 @RequestParam(required = false) String month,
-                                Model model) {
+                                HttpServletRequest request, Model model) {
         Event event = eventRepo.findById(id).orElse(null);
         if (event == null) return "redirect:/";
 
@@ -399,10 +457,11 @@ public class EventController {
             model.addAttribute("calMonth", java.time.YearMonth.now());
         }
 
-        sidebarModel(model, eventRepo.findAll());
+        sidebarModel(model, visibleEvents(request));
         model.addAttribute("event", event);
         model.addAttribute("activeEventId", event.getId());
         model.addAttribute("activeGroupId", (Long) null);
+        viewerModel(request, event, model);
         model.addAttribute("page", "calendar");
         model.addAttribute("view", view);
         model.addAttribute("today", LocalDate.now());
@@ -413,7 +472,7 @@ public class EventController {
     // ---------- Timeline sheet view (copyable to Google Sheets) ----------
 
     @GetMapping("/events/{id}/sheet")
-    public String timelineSheet(@PathVariable Long id, Model model) {
+    public String timelineSheet(@PathVariable Long id, HttpServletRequest request, Model model) {
         Event event = eventRepo.findById(id).orElse(null);
         if (event == null) return "redirect:/";
         List<Task> tasks = taskRepo.findByGroupEventIdOrderByDueDateTimeAsc(id)
@@ -421,10 +480,11 @@ public class EventController {
                 .filter(t -> t.getDueDateTime() != null)
                 .sorted(Comparator.comparing(Task::getDueDateTime))
                 .toList();
-        sidebarModel(model, eventRepo.findAll());
+        sidebarModel(model, visibleEvents(request));
         model.addAttribute("event", event);
         model.addAttribute("activeEventId", event.getId());
         model.addAttribute("activeGroupId", (Long) null);
+        viewerModel(request, event, model);
         model.addAttribute("page", "sheet");
         model.addAttribute("tasks", tasks);
         model.addAttribute("dtFmt", DT_FMT);
@@ -459,7 +519,7 @@ public class EventController {
                                  @RequestParam(defaultValue = "due") String sort,
                                  @RequestParam(required = false) String month,
                                  @RequestParam(name = "toast", required = false) String toastParam,
-                                 Model model) {
+                                 HttpServletRequest request, Model model) {
         GroupDivision group = groupRepo.findById(id).orElse(null);
         if (group == null) return "redirect:/";
         Event event = group.getEvent();
@@ -500,10 +560,11 @@ public class EventController {
 
         model.addAttribute("group", group);
         model.addAttribute("event", event);
-        model.addAttribute("events", eventRepo.findAll());
-        model.addAttribute("groupsByEvent", groupsByEventMap(eventRepo.findAll()));
+        model.addAttribute("events", visibleEvents(request));
+        model.addAttribute("groupsByEvent", groupsByEventMap(visibleEvents(request)));
         model.addAttribute("activeEventId", event.getId());
         model.addAttribute("activeGroupId", group.getId());
+        viewerModel(request, event, model);
         model.addAttribute("page", "group");
         model.addAttribute("tasks", filtered);
         model.addAttribute("allTasks", allTasks);
@@ -534,13 +595,17 @@ public class EventController {
                               @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate eventDate,
                               @RequestParam(required = false) String venue,
                               @RequestParam(required = false) String description,
+                              HttpServletRequest request,
                               RedirectAttributes ra) {
+        User owner = auth.currentUser(request).orElse(null);
+        if (owner == null) return "redirect:/login";
         if (name == null || name.isBlank()) {
             flash(ra, "Event name is required.");
             return "redirect:/";
         }
         Event e = new Event(name.trim(), eventDate, description);
         e.setVenue(venue);
+        e.setOwner(owner);
         eventRepo.save(e);
         flash(ra, "Event '" + name + "' created. Add divisions to start planning.");
         return "redirect:/events/" + e.getId();
@@ -553,7 +618,9 @@ public class EventController {
                             @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate eventDate,
                             @RequestParam(required = false) String venue,
                             @RequestParam(required = false) String description,
+                            HttpServletRequest request,
                             RedirectAttributes ra) {
+        if (!access.canAccessEvent(id, request)) return "redirect:/";
         eventRepo.findById(id).ifPresent(e -> {
             e.setName(name.trim());
             e.setEventDate(eventDate);
@@ -566,12 +633,18 @@ public class EventController {
     }
 
     @PostMapping("/events/{id}/delete")
-    public String deleteEvent(@PathVariable Long id, RedirectAttributes ra) {
+    public String deleteEvent(@PathVariable Long id, HttpServletRequest request, RedirectAttributes ra) {
+        // Only the owner may delete an event, even with a valid edit link.
+        if (!access.isOwnerOfEvent(id, request)) {
+            flash(ra, "Only the event creator can delete this event.");
+            return "redirect:/";
+        }
         Event e = eventRepo.findById(id).orElse(null);
         if (e != null) {
             for (GroupDivision g : groupRepo.findByEventIdOrderByNameAsc(id)) {
                 deleteGroupContents(g);
             }
+            shareRepo.deleteByEventId(id);
             eventRepo.delete(e);
         }
         flash(ra, "Event deleted.");
@@ -589,6 +662,33 @@ public class EventController {
         memberRepo.deleteAll(g.getMembers());
         groupRepo.delete(g);
         groupRepo.flush();
+    }
+
+    // ---------- Share links (Canva-style invites) ----------
+
+    /** Generates (or regenerates) the invite link for an event. Owner only. */
+    @PostMapping("/events/{id}/share")
+    public String createShareLink(@PathVariable Long id, HttpServletRequest request, RedirectAttributes ra) {
+        return shareLinks.createLink(id, auth.currentUser(request).orElse(null))
+                .map(link -> {
+                    flash(ra, "New sharing link created — anyone with it can edit this event.");
+                    return "redirect:/events/" + id;
+                })
+                .orElseGet(() -> {
+                    flash(ra, "Only the event creator can manage sharing.");
+                    return "redirect:/events/" + id;
+                });
+    }
+
+    /** Revokes an invite link. Old links stop working immediately. Owner only. */
+    @PostMapping("/share/{linkId}/revoke")
+    public String revokeShareLink(@PathVariable Long linkId, HttpServletRequest request, RedirectAttributes ra) {
+        return shareLinks.revokeLink(linkId, auth.currentUser(request).orElse(null))
+                .map(eventId -> {
+                    flash(ra, "Sharing link revoked — it can no longer be used.");
+                    return "redirect:/events/" + eventId;
+                })
+                .orElse("redirect:/");
     }
 
     // ---------- Group CRUD ----------

@@ -91,7 +91,8 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
-.brand-name { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--ivory); letter-spacing: 0.01em; }
+.brand-name { font-family: 'Playfair Display', serif; font-size: 20px; color: #5C4033; letter-spacing: 0.01em; }
+.sidebar .brand-name { color: var(--ivory); /* dark brown unreadable on chocolate sidebar - keep title dark brown on light pages */ }
 .brand-sub { font-size: 9px; text-transform: uppercase; letter-spacing: 0.28em; color: var(--taupe-light); margin-top: 2px; }
 
 .sidebar-scroll { flex: 1; padding: 18px 14px; }
@@ -691,3 +692,14 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--ch
 /* task card edit popover should overlay siblings, not push them */
 .task-card { overflow: visible; }
 .task-list { overflow: visible; }
+
+/* ---------- Share popover ---------- */
+.share-alert {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    border: 1px solid transparent;
+    margin-bottom: 6px;
+}
+.share-alert.danger { background: var(--maroon-soft, #f6e3e6); color: var(--maroon); border-color: rgba(113,60,70,.25); }
+.share-alert.success { background: #e7f0e6; color: #2f5d34; border-color: rgba(47,93,52,.2); }
