@@ -14,7 +14,7 @@
         <div>
             <p class="eyebrow">
                 <a class="crumb" th:href="@{/}">My Events</a> <span>›</span>
-                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> Group Division
+                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> <span class="crumb-here">Group Division</span>
             </p>
             <h1 class="page-title" th:text="${group.name}">Group</h1>
         </div>
@@ -25,7 +25,11 @@
     </div>
 
     <!-- ============ GROUP HERO ============ -->
-    <div class="card card-pad" style="margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+    <div class="card card-pad group-hero" style="margin-bottom:20px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <div th:replace="~{layout :: collage('hill', '#b8caf5')}"></div>
+        <div class="stickers-front" aria-hidden="true">
+            <svg th:replace="~{layout :: sticker('note', 'left:52%;top:8px;width:78px;transform:rotate(-6deg)', '')}"></svg>
+        </div>
         <div style="flex:1;min-width:240px">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                 <span class="pill pill-live">Division</span>
@@ -41,7 +45,7 @@
             </div>
         </div>
         <div style="text-align:center;min-width:160px">
-            <div style="font-family:'Playfair Display',serif;font-size:44px;font-weight:600;color:var(--coffee);line-height:1">
+            <div style="font-family:var(--serif);font-size:48px;font-weight:600;color:var(--coffee);line-height:1;letter-spacing:-0.03em">
                 <span th:text="${completionPct}">0</span><span style="font-size:18px;color:var(--taupe)">%</span>
             </div>
             <div class="progress" style="margin:10px 0 4px"><div class="progress-fill" th:style="'width:' + ${completionPct} + '%'"></div></div>
@@ -54,7 +58,7 @@
         <div class="stat"><p class="stat-label">Tasks</p><p class="stat-value" th:text="${totalCount}">0</p></div>
         <div class="stat accent-success"><p class="stat-label">Done</p><p class="stat-value" th:text="${doneCount}">0</p></div>
         <div class="stat accent-gold"><p class="stat-label">Active</p><p class="stat-value" th:text="${inProgressCount}">0</p></div>
-        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value" th:text="${todoCount}">0</p></div>
+        <div class="stat accent-coffee"><p class="stat-label">To Do</p><p class="stat-value" th:text="${todoCount}">0</p></div>
         <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value" th:text="${overdueCount}">0</p></div>
     </div>
 
@@ -108,18 +112,18 @@
 
         <!-- add member: name, role, contact, nickname, colour -->
         <form th:action="@{/groups/{id}/members(id=${group.id})}" method="post"
-              class="form-grid" style="margin-top:14px;grid-template-columns:1.2fr 1fr 1fr .8fr .8fr auto">
+              class="form-grid form-member" style="margin-top:14px">
             <div class="field"><label>Name</label><input name="name" required placeholder="Full name"></div>
             <div class="field"><label>Role</label><input name="role" placeholder="Coordinator"></div>
             <div class="field"><label>Contact</label><input name="contact" placeholder="email"></div>
             <div class="field"><label>Nickname</label><input name="nickname" maxlength="12" placeholder="e.g. AJ"></div>
             <div class="field"><label>Colour</label>
                 <select name="color">
-                    <option value="c1" style="color:#8a6549">● Coffee</option>
-                    <option value="c2" style="color:#713C46">● Maroon</option>
-                    <option value="c3" style="color:#5E7A54">● Green</option>
-                    <option value="c4" style="color:#9C8B7A">● Taupe</option>
-                    <option value="c5" style="color:#B99A65">● Gold</option>
+                    <option value="c1" style="color:#6f8fd8">● Periwinkle</option>
+                    <option value="c2" style="color:#d6b11f">● Marigold</option>
+                    <option value="c3" style="color:#5fbf78">● Mint</option>
+                    <option value="c4" style="color:#4fa9d6">● Sky</option>
+                    <option value="c5" style="color:#41413f">● Graphite</option>
                 </select></div>
             <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add Member</button></div>
         </form>
@@ -148,11 +152,11 @@
                                 <input name="nickname" maxlength="12" th:value="${m.nickname}" placeholder="Avatar label"></div>
                             <div class="field"><label>Colour</label>
                                 <select name="color">
-                                    <option value="c1" th:selected="${m.color == 'c1'}" style="color:#8a6549">● Coffee</option>
-                                    <option value="c2" th:selected="${m.color == 'c2'}" style="color:#713C46">● Maroon</option>
-                                    <option value="c3" th:selected="${m.color == 'c3'}" style="color:#5E7A54">● Green</option>
-                                    <option value="c4" th:selected="${m.color == 'c4'}" style="color:#9C8B7A">● Taupe</option>
-                                    <option value="c5" th:selected="${m.color == 'c5'}" style="color:#B99A65">● Gold</option>
+                                    <option value="c1" th:selected="${m.color == 'c1'}" style="color:#6f8fd8">● Periwinkle</option>
+                                    <option value="c2" th:selected="${m.color == 'c2'}" style="color:#d6b11f">● Marigold</option>
+                                    <option value="c3" th:selected="${m.color == 'c3'}" style="color:#5fbf78">● Mint</option>
+                                    <option value="c4" th:selected="${m.color == 'c4'}" style="color:#4fa9d6">● Sky</option>
+                                    <option value="c5" th:selected="${m.color == 'c5'}" style="color:#41413f">● Graphite</option>
                                 </select></div>
                         </div>
                         <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Member</button>
@@ -180,7 +184,7 @@
                     <button type="submit" name="filter" value="high" th:classappend="${filter == 'high'} ? 'active' : ''" class="filter-btn">High Priority</button>
                     <button type="submit" name="filter" value="overdue" th:classappend="${filter == 'overdue'} ? 'active' : ''" class="filter-btn">Overdue</button>
                 </div>
-                <select name="sort" onchange="this.form.submit()" style="border:1px solid var(--beige);border-radius:8px;padding:7px 10px;background:var(--ivory);font-size:12px">
+                <select name="sort" class="sort-select" onchange="this.form.submit()">
                     <option value="due" th:selected="${sort == 'due'}">Sort · Deadline</option>
                     <option value="priority" th:selected="${sort == 'priority'}">Sort · Priority</option>
                     <option value="title" th:selected="${sort == 'title'}">Sort · Title</option>
@@ -191,7 +195,7 @@
         <!-- ============ Collapsible Add Task (existing form) ============ -->
         <div class="collapsible" id="addTask" style="margin-bottom:18px">
             <button type="button" class="collapsible-head" onclick="toggleCollapsible('addTask')">
-                <span style="width:30px;height:30px;border-radius:8px;background:var(--gold-soft);color:#96773E;display:flex;align-items:center;justify-content:center;font-size:15px">＋</span>
+                <span style="width:30px;height:30px;border-radius:8px;background:var(--marigold);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:15px">＋</span>
                 <span style="font-weight:600;font-size:13.5px">Add a new task</span>
                 <span style="font-size:11px;color:var(--taupe)">Collapsible — keeps the page focused</span>
                 <span class="chev">▸</span>
@@ -410,7 +414,7 @@
             <b>No responsibilities defined yet</b><span>Add one below.</span>
         </div>
 
-        <form th:action="@{/groups/{id}/scopes(id=${group.id})}" method="post" class="form-grid" style="margin-top:16px;grid-template-columns:2fr 1fr auto">
+        <form th:action="@{/groups/{id}/scopes(id=${group.id})}" method="post" class="form-grid form-scope" style="margin-top:16px">
             <div class="field"><label>New responsibility</label>
                 <input name="description" required placeholder="e.g. Venue arrangements"></div>
             <div class="field"><label>Assignee</label>
@@ -443,7 +447,7 @@
                 </a>
             </div>
 
-            <form th:action="@{/groups/{id}/files(id=${group.id})}" method="post" enctype="multipart/form-data" class="form-grid" style="grid-template-columns:2fr 1.5fr 1.5fr auto">
+            <form th:action="@{/groups/{id}/files(id=${group.id})}" method="post" enctype="multipart/form-data" class="form-grid form-file">
                 <div class="field"><label>File</label><input type="file" name="file" required></div>
                 <div class="field"><label>Category</label>
                     <select name="category">

@@ -14,7 +14,7 @@
         <div>
             <p class="eyebrow">
                 <a class="crumb" th:href="@{/}">My Events</a> <span>›</span>
-                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> Calendar
+                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> <span class="crumb-here">Calendar</span>
             </p>
             <h1 class="page-title">Division Calendar</h1>
             <p class="page-sub">Every division's deadlines in one view — click any task to jump to its division.</p>

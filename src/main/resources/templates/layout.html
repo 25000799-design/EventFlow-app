@@ -81,12 +81,12 @@
 <!-- ============ MOBILE TOP BAR ============ -->
 <div th:fragment="mobilebar" class="mobile-bar">
     <button onclick="toggleSidebar()" style="font-size:20px;color:inherit">☰</button>
-    <span style="font-family:'Playfair Display',serif;font-size:17px">EventFlow</span>
+    <span style="font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:-0.02em">EventFlow</span>
     <span style="width:20px"></span>
 </div>
 
 <!-- ============ SIDEBAR OVERLAY ============ -->
-<div th:fragment="overlay" id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(37,23,17,.5);z-index:45;display:none" onclick="toggleSidebar()"></div>
+<div th:fragment="overlay" id="sidebar-overlay" style="position:fixed;inset:0;background:rgba(3,3,2,.3);z-index:45;display:none" onclick="toggleSidebar()"></div>
 
 <!-- ============ TOAST ============ -->
 <div th:fragment="toast" th:if="${toast != null}" id="toast" class="toast show">
@@ -133,6 +133,65 @@
       th:classappend="${avatarColors != null and avatarColors[name] != null} ? ${avatarColors[name]} : 'c' + (${name.hashCode() % 5 + 1} < 0 ? (${name.hashCode()} % 5 + 6) : (${name.hashCode()} % 5 + 1))"
       th:title="${name}"
       th:text="${#strings.length(name) >= 2} ? ${#strings.toUpperCase(name.substring(0,2))} : ${#strings.toUpperCase(name)}">NN</span>
+
+<!-- ============ DECORATIVE COLLAGE (visual only, hidden from screen readers) ============ -->
+<!-- torn-paper shape behind a hero; shape: 'ribbon' | 'hill' | 'wave', fill: any CSS colour -->
+<div th:fragment="collage(shape, fill)" class="hero-deco" aria-hidden="true">
+    <svg class="ribbon" viewBox="0 0 800 430" preserveAspectRatio="none" focusable="false"
+         th:classappend="'ribbon-' + ${shape}">
+        <defs>
+            <pattern th:id="'ef-dots-' + ${shape}" width="14" height="14" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.3" fill="#030302" opacity=".13"/>
+            </pattern>
+        </defs>
+        <th:block th:switch="${shape}">
+            <g th:case="'hill'"><path d="M-60 398 L-49 402 L-40 401 L-27 394 L-13 394 L0 394 L10 399 L27 395 L39 402 L57 401 L70 407 L80 405 L92 395 L102 397 L119 396 L134 402 L146 401 L156 394 L167 403 L180 397 L195 399 L207 404 L223 396 L238 400 L256 403 L268 407 L278 399 L294 395 L308 416 L324 413 L339 398 L351 380 L366 356 L379 339 L398 307 L413 280 L429 272 L448 261 L460 250 L476 242 L489 245 L500 245 L516 249 L528 255 L545 251 L559 255 L577 252 L594 232 L608 222 L625 214 L636 193 L647 185 L661 180 L673 166 L686 168 L701 178 L717 178 L732 189 L741 199 L758 211 L775 216 L788 219 L803 225 L813 228 L824 230 L833 223 L844 220 L856 212 L860 432 L850 427 L837 428 L827 435 L808 430 L794 424 L784 428 L772 435 L762 423 L743 430 L733 431 L724 430 L705 435 L689 427 L676 425 L659 430 L643 428 L631 434 L613 435 L595 434 L579 426 L565 428 L556 423 L544 427 L528 436 L514 436 L496 436 L483 426 L472 426 L461 432 L443 435 L429 432 L412 424 L396 436 L379 434 L366 425 L349 428 L332 437 L319 429 L300 433 L290 425 L279 436 L262 425 L245 437 L229 428 L215 425 L205 437 L190 430 L172 429 L154 435 L143 427 L131 426 L116 427 L103 425 L85 428 L71 431 L53 429 L35 430 L21 430 L11 429 L1 423 L-16 425 L-30 433 L-45 428 L-59 431 Z" th:attr="fill=${fill}"/><path d="M-60 398 L-49 402 L-40 401 L-27 394 L-13 394 L0 394 L10 399 L27 395 L39 402 L57 401 L70 407 L80 405 L92 395 L102 397 L119 396 L134 402 L146 401 L156 394 L167 403 L180 397 L195 399 L207 404 L223 396 L238 400 L256 403 L268 407 L278 399 L294 395 L308 416 L324 413 L339 398 L351 380 L366 356 L379 339 L398 307 L413 280 L429 272 L448 261 L460 250 L476 242 L489 245 L500 245 L516 249 L528 255 L545 251 L559 255 L577 252 L594 232 L608 222 L625 214 L636 193 L647 185 L661 180 L673 166 L686 168 L701 178 L717 178 L732 189 L741 199 L758 211 L775 216 L788 219 L803 225 L813 228 L824 230 L833 223 L844 220 L856 212 L860 432 L850 427 L837 428 L827 435 L808 430 L794 424 L784 428 L772 435 L762 423 L743 430 L733 431 L724 430 L705 435 L689 427 L676 425 L659 430 L643 428 L631 434 L613 435 L595 434 L579 426 L565 428 L556 423 L544 427 L528 436 L514 436 L496 436 L483 426 L472 426 L461 432 L443 435 L429 432 L412 424 L396 436 L379 434 L366 425 L349 428 L332 437 L319 429 L300 433 L290 425 L279 436 L262 425 L245 437 L229 428 L215 425 L205 437 L190 430 L172 429 L154 435 L143 427 L131 426 L116 427 L103 425 L85 428 L71 431 L53 429 L35 430 L21 430 L11 429 L1 423 L-16 425 L-30 433 L-45 428 L-59 431 Z" th:attr="fill='url(#ef-dots-hill)'"/></g>
+            <g th:case="'wave'"><path d="M-60 113 L-45 128 L-32 131 L-17 135 L-3 150 L14 153 L26 160 L43 179 L53 189 L71 195 L87 197 L96 207 L105 208 L117 212 L130 224 L148 234 L163 240 L179 246 L191 258 L210 263 L226 260 L237 263 L247 272 L260 275 L272 279 L290 268 L301 281 L315 283 L328 271 L343 280 L355 270 L367 281 L384 267 L395 265 L405 273 L415 267 L429 259 L445 254 L461 249 L474 247 L486 254 L503 238 L520 231 L533 235 L549 219 L568 213 L579 216 L592 205 L601 199 L616 195 L631 192 L645 195 L659 186 L676 175 L687 182 L704 168 L715 173 L733 161 L752 168 L767 160 L777 154 L795 156 L811 156 L829 161 L841 156 L857 157 L860 520 L842 509 L831 506 L820 485 L808 483 L798 472 L786 469 L775 459 L757 455 L742 440 L727 422 L718 414 L700 412 L681 392 L666 390 L649 379 L630 367 L616 370 L598 364 L582 360 L564 349 L548 354 L530 346 L513 351 L498 347 L486 347 L471 342 L455 357 L437 356 L424 359 L410 358 L392 358 L376 363 L361 374 L349 381 L335 384 L317 386 L308 390 L292 394 L282 407 L266 406 L248 410 L232 412 L219 424 L201 429 L188 427 L176 422 L162 434 L145 433 L126 427 L115 429 L104 424 L90 428 L77 421 L59 426 L46 409 L36 417 L27 412 L12 400 L-5 388 L-15 389 L-24 390 L-36 374 L-45 375 L-59 367 Z" th:attr="fill=${fill}"/><path d="M-60 113 L-45 128 L-32 131 L-17 135 L-3 150 L14 153 L26 160 L43 179 L53 189 L71 195 L87 197 L96 207 L105 208 L117 212 L130 224 L148 234 L163 240 L179 246 L191 258 L210 263 L226 260 L237 263 L247 272 L260 275 L272 279 L290 268 L301 281 L315 283 L328 271 L343 280 L355 270 L367 281 L384 267 L395 265 L405 273 L415 267 L429 259 L445 254 L461 249 L474 247 L486 254 L503 238 L520 231 L533 235 L549 219 L568 213 L579 216 L592 205 L601 199 L616 195 L631 192 L645 195 L659 186 L676 175 L687 182 L704 168 L715 173 L733 161 L752 168 L767 160 L777 154 L795 156 L811 156 L829 161 L841 156 L857 157 L860 520 L842 509 L831 506 L820 485 L808 483 L798 472 L786 469 L775 459 L757 455 L742 440 L727 422 L718 414 L700 412 L681 392 L666 390 L649 379 L630 367 L616 370 L598 364 L582 360 L564 349 L548 354 L530 346 L513 351 L498 347 L486 347 L471 342 L455 357 L437 356 L424 359 L410 358 L392 358 L376 363 L361 374 L349 381 L335 384 L317 386 L308 390 L292 394 L282 407 L266 406 L248 410 L232 412 L219 424 L201 429 L188 427 L176 422 L162 434 L145 433 L126 427 L115 429 L104 424 L90 428 L77 421 L59 426 L46 409 L36 417 L27 412 L12 400 L-5 388 L-15 389 L-24 390 L-36 374 L-45 375 L-59 367 Z" th:attr="fill='url(#ef-dots-wave)'"/></g>
+            <g th:case="*"><path d="M-60 209 L-46 207 L-31 206 L-21 195 L-3 193 L8 200 L22 194 L35 187 L46 185 L64 178 L80 176 L90 175 L104 165 L114 170 L128 165 L145 161 L164 153 L181 150 L199 153 L209 140 L220 150 L233 144 L245 140 L258 136 L273 138 L291 138 L309 139 L328 135 L339 137 L358 138 L372 135 L383 137 L398 130 L408 138 L427 128 L444 134 L454 134 L471 144 L480 141 L490 144 L502 149 L521 147 L540 148 L550 154 L559 150 L572 159 L583 154 L600 162 L619 176 L632 174 L646 181 L661 184 L676 195 L690 193 L706 196 L718 211 L733 210 L742 212 L756 212 L772 227 L781 231 L795 237 L807 243 L824 241 L833 254 L852 256 L860 424 L848 416 L836 412 L821 405 L808 407 L799 400 L782 390 L771 392 L760 379 L746 381 L736 372 L724 374 L711 369 L700 357 L684 358 L671 344 L661 344 L650 344 L632 328 L621 333 L605 327 L593 313 L581 318 L569 308 L556 305 L543 307 L532 291 L514 298 L495 287 L476 289 L465 284 L448 278 L434 270 L421 267 L412 271 L400 272 L390 272 L374 270 L356 268 L342 254 L325 255 L313 261 L299 257 L281 260 L268 255 L251 259 L234 258 L223 261 L206 258 L189 270 L172 271 L162 269 L145 264 L133 269 L119 274 L105 281 L96 273 L86 276 L76 290 L59 282 L45 289 L32 292 L17 299 L4 297 L-8 300 L-22 312 L-35 307 L-46 314 Z" th:attr="fill=${fill}"/><path d="M-60 209 L-46 207 L-31 206 L-21 195 L-3 193 L8 200 L22 194 L35 187 L46 185 L64 178 L80 176 L90 175 L104 165 L114 170 L128 165 L145 161 L164 153 L181 150 L199 153 L209 140 L220 150 L233 144 L245 140 L258 136 L273 138 L291 138 L309 139 L328 135 L339 137 L358 138 L372 135 L383 137 L398 130 L408 138 L427 128 L444 134 L454 134 L471 144 L480 141 L490 144 L502 149 L521 147 L540 148 L550 154 L559 150 L572 159 L583 154 L600 162 L619 176 L632 174 L646 181 L661 184 L676 195 L690 193 L706 196 L718 211 L733 210 L742 212 L756 212 L772 227 L781 231 L795 237 L807 243 L824 241 L833 254 L852 256 L860 424 L848 416 L836 412 L821 405 L808 407 L799 400 L782 390 L771 392 L760 379 L746 381 L736 372 L724 374 L711 369 L700 357 L684 358 L671 344 L661 344 L650 344 L632 328 L621 333 L605 327 L593 313 L581 318 L569 308 L556 305 L543 307 L532 291 L514 298 L495 287 L476 289 L465 284 L448 278 L434 270 L421 267 L412 271 L400 272 L390 272 L374 270 L356 268 L342 254 L325 255 L313 261 L299 257 L281 260 L268 255 L251 259 L234 258 L223 261 L206 258 L189 270 L172 271 L162 269 L145 264 L133 269 L119 274 L105 281 L96 273 L86 276 L76 290 L59 282 L45 289 L32 292 L17 299 L4 297 L-8 300 L-22 312 L-35 307 L-46 314 Z" th:attr="fill='url(#ef-dots-ribbon)'"/></g>
+        </th:block>
+    </svg>
+</div>
+
+<!-- small collage sticker; kind: 'star' | 'note' | 'seal' | 'check' | 'calendar'; pos: inline CSS for placement;
+     label: text shown on the calendar sticker (may be empty) -->
+<svg th:fragment="sticker(kind, pos, label)" class="sticker" th:style="${pos}" viewBox="0 0 80 80"
+     aria-hidden="true" focusable="false">
+    <g th:if="${kind == 'star'}">
+        <path d="M40 8 C43 26 46 30 70 34 C50 40 46 44 44 70 C40 50 36 46 12 44 C32 38 36 32 40 8 Z"
+              fill="none" stroke="#ff4500" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <g th:if="${kind == 'seal'}">
+        <circle cx="40" cy="42" r="30" fill="#fde99b"/>
+        <circle cx="40" cy="42" r="30" fill="none" stroke="#030302" stroke-width="1.2" stroke-dasharray="3 4" opacity=".35"/>
+        <text x="40" y="52" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="28" fill="#030302">E</text>
+    </g>
+    <g th:if="${kind == 'note'}">
+        <g transform="translate(7 9) rotate(4 33 31)"><path d="M0 1 L9 3 L18 1 L27 4 L36 2 L45 1 L54 1 L63 2 L63 0 L62 9 L65 18 L64 27 L65 36 L62 45 L65 54 L66 62 L57 62 L48 60 L39 58 L30 59 L21 59 L12 58 L3 58 L1 62 L1 53 L4 44 L3 35 L0 26 L3 17 L2 8 Z" fill="#b8caf5"/></g>
+        <path d="M18 34 H58 M18 44 H52 M18 54 H44" stroke="#030302" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+        <rect x="24" y="2" width="30" height="12" rx="2" fill="#fde99b" opacity=".9" transform="rotate(-8 39 8)"/>
+    </g>
+    <g th:if="${kind == 'check'}">
+        <path d="M10 18 L66 10 L70 64 L16 70 Z" fill="#9bd8a9"/>
+        <path d="M24 40 L36 52 L58 26" fill="none" stroke="#030302" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g th:if="${kind == 'calendar'}">
+        <g transform="rotate(8 40 40)">
+            <rect x="10" y="16" width="58" height="52" rx="8" fill="#ffffff"/>
+            <rect x="10" y="16" width="58" height="52" rx="8" fill="none" stroke="#030302" stroke-opacity=".12"/>
+            <rect x="22" y="8" width="34" height="10" rx="2" fill="#9bd8a9"/>
+            <text x="39" y="54" text-anchor="middle" font-family="Lora, Georgia, serif" font-size="26" font-style="italic"
+                  fill="#030302" th:text="${label}">1</text>
+        </g>
+    </g>
+</svg>
+
+<!-- full-page collage backdrop for login / signup / invite -->
+<div th:fragment="authDeco" class="auth-deco" aria-hidden="true">
+    <div th:replace="~{layout :: collage('wave', '#9bd8a9')}"></div>
+    <svg th:replace="~{layout :: sticker('seal', 'left:8%;top:9%;width:84px;transform:rotate(-12deg)', '')}"></svg>
+    <svg th:replace="~{layout :: sticker('star', 'right:10%;top:7%;width:82px;transform:rotate(8deg)', '')}"></svg>
+    <svg th:replace="~{layout :: sticker('note', 'right:17%;top:38%;width:96px;transform:rotate(-8deg)', '')}"></svg>
+</div>
 
 <script th:fragment="sidebarScript">
     function toggleSidebar() {

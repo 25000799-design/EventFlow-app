@@ -12,7 +12,7 @@
     <!-- ============ HEADER ============ -->
     <div class="page-head">
         <div>
-            <p class="eyebrow"><a class="crumb" th:href="@{/}"><th:block th:if="${viewer != null}">My Events</th:block><th:block th:unless="${viewer != null}">Event</th:block></a> <span>›</span> Event Overview</p>
+            <p class="eyebrow"><a class="crumb" th:href="@{/}"><th:block th:if="${viewer != null}">My Events</th:block><th:block th:unless="${viewer != null}">Event</th:block></a> <span>›</span> <span class="crumb-here">Event Overview</span></p>
             <h1 class="page-title" th:text="${currentEvent.name}">Event</h1>
         </div>
         <div style="display:flex;gap:10px">
@@ -32,7 +32,7 @@
     <div id="share-popover" th:if="${isOwner}" class="card card-pad popover-form"
          style="display:none;position:absolute;right:24px;top:70px;width:min(480px,92vw);z-index:60">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-            <h2 style="font-family:'Playfair Display',serif;font-size:18px;margin:0">Share this event</h2>
+            <h2 class="card-title" style="font-size:19px;margin:0">Share this event</h2>
             <button type="button" onclick="toggleShare()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--taupe)">✕</button>
         </div>
 
@@ -44,7 +44,7 @@
             <div style="display:flex;gap:8px;align-items:center">
                 <input id="share-url" readonly
                        th:value="${baseUrl} + '/invite/' + ${activeShareLink.token}"
-                       style="flex:1;font-family:monospace;font-size:12px;padding:9px 10px;border:1px solid var(--beige);border-radius:8px;background:var(--ivory);color:var(--charcoal)">
+                       style="flex:1;font-family:monospace;font-size:12px;padding:9px 10px;border:1px solid var(--beige);border-radius:14px;background:var(--linen);color:var(--charcoal)">
                 <button type="button" class="btn btn-primary btn-sm" onclick="copyShare()">Copy link</button>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
@@ -78,6 +78,11 @@
     <!-- ============ HERO ============ -->
     <div class="dash-hero">
         <div class="hero-card">
+            <div th:replace="~{layout :: collage('ribbon', '#fde99b')}"></div>
+            <div class="stickers-front" aria-hidden="true">
+                <svg th:replace="~{layout :: sticker('star', 'right:6%;top:52%;width:58px;transform:rotate(10deg)', '')}"></svg>
+                <svg th:replace="~{layout :: sticker('check', 'right:16%;bottom:14px;width:52px;transform:rotate(-8deg)', '')}"></svg>
+            </div>
             <div style="display:flex;align-items:center;gap:10px">
                 <div th:replace="~{layout :: statusPill(${eventStatusStr})}"></div>
             </div>
@@ -120,6 +125,9 @@
         </div>
 
         <div class="countdown-card">
+            <th:block th:if="${currentEvent.eventDate != null}">
+                <svg th:replace="~{layout :: sticker('calendar', 'right:22px;top:46%;width:72px', ${#temporals.format(currentEvent.eventDate, 'd')})}"></svg>
+            </th:block>
             <p class="cd-label">Countdown</p>
             <div th:if="${daysToGo >= 0}" class="cd-days">
                 <span th:text="${daysToGo}">--</span><span class="unit"> days</span>
@@ -138,7 +146,7 @@
         <div class="stat"><p class="stat-label">Total Tasks</p><p class="stat-value" th:text="${totalCount}">0</p></div>
         <div class="stat accent-success"><p class="stat-label">Completed</p><p class="stat-value" th:text="${doneCount}">0</p></div>
         <div class="stat accent-gold"><p class="stat-label">In Progress</p><p class="stat-value" th:text="${inProgressCount}">0</p></div>
-        <div class="stat"><p class="stat-label">To Do</p><p class="stat-value" th:text="${todoCount}">0</p></div>
+        <div class="stat accent-coffee"><p class="stat-label">To Do</p><p class="stat-value" th:text="${todoCount}">0</p></div>
         <div class="stat accent-maroon"><p class="stat-label">Overdue</p><p class="stat-value" th:text="${overdueCount}">0</p></div>
     </div>
 
@@ -250,7 +258,7 @@
             </div>
 
             <!-- Overdue highlight -->
-            <div class="card" style="overflow:hidden;border-color:rgba(113,60,70,0.3)" th:if="${!overdueTasks.isEmpty()}">
+            <div class="card panel-danger" style="overflow:hidden" th:if="${!overdueTasks.isEmpty()}">
                 <div class="card-head" style="padding-bottom:10px">
                     <div>
                         <h2 class="card-title" style="color:var(--maroon)">⚠ Overdue Attention</h2>
@@ -319,7 +327,7 @@
                 el = document.createElement('div');
                 el.id = 'toast';
                 el.className = 'toast';
-                el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#312019;color:#FFFDF9;border-left:3px solid #B99A65;border-radius:12px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(41,26,17,.25)';
+                el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#030302;color:#ffffff;border-left:4px solid #fde99b;border-radius:14px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(3,3,2,.2)';
                 document.body.appendChild(el);
             }
             el.textContent = msg;

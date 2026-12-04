@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments :: head('Login')}"></head>
-<body class="bg-cream text-charcoal min-h-screen" style="display:flex;align-items:center;justify-content:center;padding:24px">
+<body class="bg-cream text-charcoal min-h-screen auth-page" style="display:flex;align-items:center;justify-content:center;padding:24px">
+<div th:replace="~{layout :: authDeco}"></div>
 
 <div style="width:min(420px,100%)">
     <!-- Brand -->

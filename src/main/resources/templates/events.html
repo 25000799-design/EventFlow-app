@@ -10,9 +10,15 @@
 <div class="page">
 
     <!-- ============ PAGE HEADER ============ -->
-    <div class="page-head">
+    <div class="page-head hero hero-sky">
+        <div th:replace="~{layout :: collage('ribbon', '#9bd8a9')}"></div>
+        <div class="stickers-front" aria-hidden="true">
+            <svg th:replace="~{layout :: sticker('seal', 'right:5%;top:46%;width:84px;transform:rotate(14deg)', '')}"></svg>
+            <svg th:replace="~{layout :: sticker('note', 'right:30%;bottom:10px;width:88px;transform:rotate(-10deg)', '')}"></svg>
+            <svg th:replace="~{layout :: sticker('star', 'right:19%;bottom:34px;width:64px;transform:rotate(8deg)', '')}"></svg>
+        </div>
         <div>
-            <p class="eyebrow">Atelier of Events</p>
+            <p class="eyebrow tag">Atelier of Events</p>
             <h1 class="page-title">My Events</h1>
             <p class="page-sub">Your portfolio at a glance — open an event to dive into its divisions, timeline and deadlines.</p>
         </div>

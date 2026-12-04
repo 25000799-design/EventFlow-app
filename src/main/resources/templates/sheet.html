@@ -14,7 +14,7 @@
         <div>
             <p class="eyebrow">
                 <a class="crumb" th:href="@{/}">My Events</a> <span>›</span>
-                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> Timeline Data
+                <a class="crumb" th:href="@{/events/{id}(id=${event.id})}" th:text="${event.name}">Event</a> <span>›</span> <span class="crumb-here">Timeline Data</span>
             </p>
             <h1 class="page-title">Timeline Sheet</h1>
             <p class="page-sub">
@@ -30,7 +30,7 @@
 
     <!-- ============ TABLE ============ -->
     <div class="card" style="overflow-x:auto">
-        <table id="sheetTable" style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <table id="sheetTable" class="sheet-table">
             <thead>
             <tr style="background:var(--chocolate);color:var(--ivory);text-align:left">
                 <th style="padding:10px 14px;font-weight:600">Division</th>
@@ -44,7 +44,7 @@
             </thead>
             <tbody>
             <tr th:each="t : ${tasks}" style="border-bottom:1px solid var(--beige-soft)"
-                th:classappend="${t.status.name() == 'DONE'} ? '' : (${t.overdue} ? 'background:var(--maroon-soft)' : '')">
+                th:classappend="${t.status.name() == 'DONE'} ? '' : (${t.overdue} ? 'row-overdue' : '')">
                 <td style="padding:9px 14px" th:text="${t.group.name}">Division</td>
                 <td style="padding:9px 14px;font-weight:600" th:text="${t.title}">Task</td>
                 <td style="padding:9px 14px" th:text="${t.assignee != null} ? ${t.assignee.name} : 'Unassigned'">who</td>
@@ -83,7 +83,7 @@
         if (!el) {
             el = document.createElement('div');
             el.id = 'sheetToast';
-            el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#312019;color:#FFFDF9;border-left:3px solid #B99A65;border-radius:12px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(41,26,17,.25);transition:all .3s;transform:translateY(80px);opacity:0';
+            el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:300;background:#030302;color:#ffffff;border-left:4px solid #fde99b;border-radius:14px;padding:13px 20px;font-size:13px;box-shadow:0 12px 32px rgba(3,3,2,.2);transition:all .3s;transform:translateY(80px);opacity:0';
             document.body.appendChild(el);
         }
         el.textContent = msg;
