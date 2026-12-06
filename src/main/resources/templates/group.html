@@ -117,14 +117,7 @@
             <div class="field"><label>Role</label><input name="role" placeholder="Coordinator"></div>
             <div class="field"><label>Contact</label><input name="contact" placeholder="email"></div>
             <div class="field"><label>Nickname</label><input name="nickname" maxlength="12" placeholder="e.g. AJ"></div>
-            <div class="field"><label>Colour</label>
-                <select name="color">
-                    <option value="c1" style="color:#6f8fd8">● Periwinkle</option>
-                    <option value="c2" style="color:#d6b11f">● Marigold</option>
-                    <option value="c3" style="color:#5fbf78">● Mint</option>
-                    <option value="c4" style="color:#4fa9d6">● Sky</option>
-                    <option value="c5" style="color:#41413f">● Graphite</option>
-                </select></div>
+            <div class="field"><span class="field-label">Colour</span><div class="swatch-pick" role="radiogroup" aria-label="Colour"><label class="swatch-opt" title="Periwinkle"><input type="radio" name="color" value="c1" checked><span class="swatch-dot c1"></span><span class="sr-only">Periwinkle</span></label><label class="swatch-opt" title="Marigold"><input type="radio" name="color" value="c2"><span class="swatch-dot c2"></span><span class="sr-only">Marigold</span></label><label class="swatch-opt" title="Mint"><input type="radio" name="color" value="c3"><span class="swatch-dot c3"></span><span class="sr-only">Mint</span></label><label class="swatch-opt" title="Sky"><input type="radio" name="color" value="c4"><span class="swatch-dot c4"></span><span class="sr-only">Sky</span></label><label class="swatch-opt" title="Graphite"><input type="radio" name="color" value="c5"><span class="swatch-dot c5"></span><span class="sr-only">Graphite</span></label></div></div>
             <div style="display:flex;align-items:flex-end"><button class="btn btn-primary">Add Member</button></div>
         </form>
     </div>
@@ -150,14 +143,7 @@
                         <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
                             <div class="field"><label>Nickname</label>
                                 <input name="nickname" maxlength="12" th:value="${m.nickname}" placeholder="Avatar label"></div>
-                            <div class="field"><label>Colour</label>
-                                <select name="color">
-                                    <option value="c1" th:selected="${m.color == 'c1'}" style="color:#6f8fd8">● Periwinkle</option>
-                                    <option value="c2" th:selected="${m.color == 'c2'}" style="color:#d6b11f">● Marigold</option>
-                                    <option value="c3" th:selected="${m.color == 'c3'}" style="color:#5fbf78">● Mint</option>
-                                    <option value="c4" th:selected="${m.color == 'c4'}" style="color:#4fa9d6">● Sky</option>
-                                    <option value="c5" th:selected="${m.color == 'c5'}" style="color:#41413f">● Graphite</option>
-                                </select></div>
+                            <div class="field"><span class="field-label">Colour</span><div class="swatch-pick" role="radiogroup" aria-label="Colour"><label class="swatch-opt" title="Periwinkle"><input type="radio" name="color" value="c1" th:checked="${m.color == 'c1'}"><span class="swatch-dot c1"></span><span class="sr-only">Periwinkle</span></label><label class="swatch-opt" title="Marigold"><input type="radio" name="color" value="c2" th:checked="${m.color == 'c2'}"><span class="swatch-dot c2"></span><span class="sr-only">Marigold</span></label><label class="swatch-opt" title="Mint"><input type="radio" name="color" value="c3" th:checked="${m.color == 'c3'}"><span class="swatch-dot c3"></span><span class="sr-only">Mint</span></label><label class="swatch-opt" title="Sky"><input type="radio" name="color" value="c4" th:checked="${m.color == 'c4'}"><span class="swatch-dot c4"></span><span class="sr-only">Sky</span></label><label class="swatch-opt" title="Graphite"><input type="radio" name="color" value="c5" th:checked="${m.color == 'c5'}"><span class="swatch-dot c5"></span><span class="sr-only">Graphite</span></label></div></div>
                         </div>
                         <button class="btn btn-primary" style="width:100%;margin-top:16px">Save Member</button>
                     </form>

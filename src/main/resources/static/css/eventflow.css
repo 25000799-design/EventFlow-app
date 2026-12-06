@@ -506,7 +506,7 @@ a.card-hover:hover { transform: translateY(-3px); }
 
 /* forms */
 .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.form-grid.form-member { grid-template-columns: 1.2fr 1fr 1fr .8fr .8fr auto; }
+.form-grid.form-member { grid-template-columns: 1.2fr 1fr 1fr .8fr auto auto; }
 .form-grid.form-scope { grid-template-columns: 2fr 1fr auto; }
 .form-grid.form-file { grid-template-columns: 2fr 1.5fr 1.5fr auto; }
 .form-grid > * { min-width: 0; }
@@ -857,3 +857,19 @@ body.auth-page .btn-primary { padding: 14px 20px; }
 
 /* section labels inside cards ("Roster", "Charter", …) */
 .card .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--graphite); margin-bottom: 2px !important; }
+
+/* member colour picker: radio chips (native <option> colours are ignored by many browsers) */
+.field .field-label { font-size: 13px; font-weight: 600; color: var(--graphite); }
+.swatch-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 46px; }
+.swatch-opt { position: relative; display: inline-flex; cursor: pointer; }
+.swatch-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.swatch-dot { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(3, 3, 2, .12); transition: box-shadow .15s, transform .15s; }
+.swatch-dot.c1 { background: var(--periwinkle); }
+.swatch-dot.c2 { background: var(--marigold); }
+.swatch-dot.c3 { background: var(--mint); }
+.swatch-dot.c4 { background: var(--sky); }
+.swatch-dot.c5 { background: var(--graphite); }
+.swatch-opt:hover .swatch-dot { transform: scale(1.08); }
+.swatch-opt input:checked + .swatch-dot { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }
+.swatch-opt input:focus-visible + .swatch-dot { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--azure); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
