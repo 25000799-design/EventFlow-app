@@ -14,6 +14,9 @@ services:
       mountPath: /app/data
       sizeGB: 1
     envVars:
+      # Value is entered in the Render dashboard; sync:false keeps it out of git.
+      - key: DATABASE_URL
+        sync: false
       - key: APP_FILE_STORAGE_DIR
         value: /app/uploads
       # Sessions hold auth + share-link grants; a secret key signs the cookie store.

@@ -39,6 +39,13 @@ public class DatabaseConfig {
             jdbcUrl = "jdbc:postgresql://" + raw;
         }
 
+        // Neon and other managed providers require TLS; pgJDBC's default
+        // sslmode=prefer can fail against their routing, so force it unless
+        // the URL already specifies a mode.
+        if (!jdbcUrl.contains("sslmode=")) {
+            jdbcUrl += (jdbcUrl.contains("?") ? "&" : "?") + "sslmode=require";
+        }
+
         String username = null;
         String password = null;
         try {
