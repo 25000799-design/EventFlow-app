@@ -380,7 +380,7 @@
                     <details class="relative">
                         <summary class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Reassign">✎</summary>
                         <form th:action="@{/scopes/{id}/assign(id=${s.id})}" method="post"
-                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:240px">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(240px, calc(100vw - 32px))">
                             <div class="field"><label>Assignee</label>
                                 <select name="assigneeId">
                                     <option value="">— Unassigned —</option>
@@ -456,7 +456,7 @@
                     <details class="relative">
                         <summary class="btn btn-ghost btn-sm" style="padding:5px 9px" title="Rename">✎</summary>
                         <form th:action="@{/files/{id}/rename(id=${f.id})}" method="post"
-                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:220px">
+                              class="card card-pad popover-form" style="position:absolute;right:0;margin-top:10px;width:min(220px, calc(100vw - 32px))">
                             <div class="field"><label>New name</label>
                                 <input name="displayName" required th:value="${f.displayName}"></div>
                             <button class="btn btn-primary" style="width:100%;margin-top:10px">Rename</button>

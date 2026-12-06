@@ -819,6 +819,21 @@ body.auth-page .btn-primary { padding: 14px 20px; }
     .hero .stickers-front, .hero-card .stickers-front, .group-hero .stickers-front { display: none; }
     .hero .page-title { font-size: 44px; }
     .hero .page-sub { font-size: 17px; }
+    /* Popover dropdowns anchored to their trigger can hang off either screen
+       edge on small viewports; detach them and pin to the viewport as a
+       near-full-width sheet so they always fit without horizontal scrolling. */
+    details > form[style*="right:0"], details > form[style*="right: 0"],
+    details > form[style*="left:0"], details > form[style*="left: 0"] {
+        position: fixed !important;
+        left: 16px !important;
+        right: 16px !important;
+        top: auto !important;
+        bottom: 16px !important;
+        width: auto !important;
+        max-height: 70vh;
+        overflow-y: auto;
+        z-index: 90;
+    }
 }
 
 @media (max-width: 620px) {
