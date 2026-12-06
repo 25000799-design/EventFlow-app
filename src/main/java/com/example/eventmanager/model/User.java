@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /** Main account holder who creates and owns events. */
 @Entity
-@Table(name = "app_users")
+@Table(name = "users")
 public class User {
 
     @Id
